@@ -1,4 +1,19 @@
 <Solution>
+  <Folder Name="/Debugger/">
+    <Project Path="Zero.Dbg.WinPe/Zero.Dbg.WinPe.csproj" />
+    <Project Path="Zero.Dbg/Zero.Dbg.csproj" />
+  </Folder>
+  <Folder Name="/IDE/">
+    <Project Path="Zero.Ide.Addins/Zero.Ide.Addins.csproj" />
+    <Project Path="Zero.Ide.Extensibility/Zero.Ide.Extensibility.csproj" />
+  </Folder>
+  <Folder Name="/IDE/Addins/">
+    <Project Path="Addins/Zero.Ide.Addins.Sample/Zero.Ide.Addins.Sample.csproj" />
+  </Folder>
+  <Folder Name="/IDE/DotNet.Addins/">
+    <Project Path="../libs/DotNet.Addins/Mono.Addins.CecilReflector/Mono.Addins.CecilReflector.csproj" Id="42d1ce65-a14b-4218-b787-58ad7aa68513" />
+    <Project Path="../libs/DotNet.Addins/Mono.Addins/Mono.Addins.csproj" />
+  </Folder>
   <Folder Name="/Installer/">
     <File Path="../installer/build-installers.ps1" />
     <File Path="../installer/README.md" />
@@ -34,13 +49,6 @@
     <Project Path="Zero.Tests/Zero.Tests.csproj" />
   </Folder>
   <Project Path="Zero.Cli/Zero.Cli.csproj" />
-  <Project Path="Zero.Ide.Extensibility/Zero.Ide.Extensibility.csproj" />
-  <Project Path="Zero.Ide.Addins/Zero.Ide.Addins.csproj" />
-  <Folder Name="/Addins/">
-    <Project Path="Addins/Zero.Ide.Addins.Sample/Zero.Ide.Addins.Sample.csproj" />
-  </Folder>
-  <Project Path="Zero.Dbg/Zero.Dbg.csproj" />
-  <Project Path="Zero.Dbg.WinPe/Zero.Dbg.WinPe.csproj" />
   <Project Path="Zero.Ide/Zero.Ide.csproj" Id="bc9c27ed-aefd-4df3-8d89-f96d2f8ce58c" />
   <Project Path="Zero/Zero.csproj" />
 </Solution>
