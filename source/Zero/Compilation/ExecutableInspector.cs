@@ -5,11 +5,11 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using System.Reflection.PortableExecutable;
-using Zero.Compilation;
 
-namespace Zero.Ide.Services;
+namespace Zero.Compilation;
 
-internal static class ExecutableInspector
+/// <summary>Identifies the supported executable targets from their binary headers.</summary>
+public static class ExecutableInspector
 {
   private const byte ElfClass64 = 2;
   private const byte ElfLittleEndian = 1;
@@ -18,6 +18,9 @@ internal static class ExecutableInspector
   private const int ExecutableHeaderLength = 20;
   private const ushort PeSignature = 0x5A4D;
 
+  /// <summary>Reads the target encoded by a supported PE or ELF executable.</summary>
+  /// <param name="executablePath">The path of the executable to inspect.</param>
+  /// <returns>The operating system, architecture, and executable format read from the file.</returns>
   public static CompilationTarget ReadTarget(string executablePath)
   {
     using var stream = File.OpenRead(executablePath);
