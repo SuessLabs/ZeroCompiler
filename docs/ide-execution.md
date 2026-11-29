@@ -54,6 +54,7 @@ It publishes these immutable records from `Zero.Ide.Events`:
 | `BuildStartedEvent` | Validation and saving succeeded and the compiler is about to run. |
 | `BuildCompletedEvent` | A compiler attempt finishes, fails, or throws, before launching the output. |
 | `WorkspaceOpenedEvent` | A folder is selected and its explorer root is initialized; children load lazily. |
+| `DebugStateChangedEvent` | Any debugger lifecycle transition; one ordered stream drives toolbar running, breakpoint, and idle status. |
 | `DebugStoppedEvent` | Debugging pauses at entry, a breakpoint, a step, or an exception; includes a copied register snapshot. |
 | `DebugSessionEndedEvent` | A debug session exits or faults. |
 
