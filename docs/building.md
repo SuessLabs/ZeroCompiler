@@ -49,7 +49,7 @@ The build fails if any sample fails. Generated sample executables go to
 compiled without launching them, so MessageBox samples require no interaction.
 The validator supplies the repository's `include` directory to the managed
 compiler with `-I`. Tests copy the shared headers beside their compiler output.
-See [Using included files](Zero-Assembly-Include-Files.md) for syntax and search order.
+See [Using included files](zasm/ZASM-Include-Files.md) for syntax and search order.
 
 After building the solution, run the validator separately with:
 
@@ -75,6 +75,15 @@ tests still execute selected samples on Windows to check their behavior.
 Native Linux x86-64 runtime tests run under Linux/WSL and skip other hosts. The
 PowerShell-only Linux CI workflow runs the tests, validates all sample formats,
 and inspects/executes `linux64-cli-01-hello` on Ubuntu. See [Linux x64](linux64.md).
+
+### Warning - LinuxRuntimeTests
+
+`LinuxRuntimeTests` runs without test parallelization. Concurrent fork/exec calls
+can briefly inherit another test's open executable writer, causing Linux to
+reject an otherwise complete output with `ETXTBSY` ("Text file busy"). See the
+[.NET runtime investigation](https://github.com/dotnet/runtime/issues/58964).
+The Linux workflow also captures TRX results and aborts a test host after two
+minutes without test progress, so a real hang produces diagnostics.
 
 ## IDE runtime targets
 
@@ -125,6 +134,26 @@ XML solution formats are reserved for a future phase; no project parsing is done
 Build and execution commands act on the document active when the command starts.
 The compiler currently supports `.zasm`; `.zsrc` files can be opened, edited, and
 saved, but are not yet supported by the compiler.
+
+Save, validation, build, and optional run/debug startup are coordinated by
+`EditorExecutionCoordinator` using Lite.StateMachine. The state classes all use
+the `State` suffix: `ValidateCompilerState`, `SaveSourceState`,
+`ValidateSourceState`, `CompileState`, `LaunchState`, and the terminal
+`CompletedState`, `CanceledState`, `FailedState`, and `RunFailedState`.
+Canceling the save picker stops the workflow before compilation; this does not
+add cancellation of an already-running compiler process. Failed compilation
+never launches a program, and run failures retain compiler diagnostics.
+Debug startup always builds the Debug configuration. Each request captures its
+source document, compiler path, and configuration, and overlapping executions
+are rejected. UI callbacks return to the caller's synchronization context.
+The native debugger session continues to own running/paused state independently.
+See the [generated execution state diagrams](ide-execution.md) for Build, Run,
+and Debug flows and regeneration instructions.
+
+Other potential state-machine workflows include update download/verification/
+installation, extension activation/deactivation, and future project loading
+and dependency restoration. Those workflows are not implemented as state
+machines yet; simple editor and docking notifications do not need one.
 
 The toolbar provides icon buttons for New, Open, Save, Undo, Redo, and Build and
 Execute. Hover over a button for its name and shortcut. The build configuration

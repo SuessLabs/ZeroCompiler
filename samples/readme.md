@@ -25,6 +25,7 @@ Windows samples are in `samples/Windows`; Linux samples are in `samples/Linux`.
 | `win-cli-06-timer.zasm` | Windows PE32 console timer: prints an incrementing unsigned 32-bit counter every second using a periodic waitable timer. |
 | `linux64-cli-06-timer.zasm` | Linux ELF64 console timer: prints an incrementing unsigned 32-bit counter every second using `timerfd` syscalls, without libc. |
 | `win-ui-02-controls.zasm` | Opens a native Windows x86 window with a label, an editable `Hello Zero!` textbox, and a button that displays the current text. |
+| [notepad-03-complete.zasm](Windows/notepad/notepad-03-complete.zasm) | Complete resizable text editor with Open, Save, Save As, Close, native file dialogs, and unsaved-change prompts. See [the Section 4 tutorial](../docs/zasm/zasm-04-01-notepad-project-setup.md) for all three standalone stages. |
 | `win-cli-02-integer-math.zasm` | Calculates `7 + 5` and `6 * 7`, then prints the computed results. |
 
 `zero run <source> [output.exe]` builds the source, then runs the executable in the
@@ -120,7 +121,7 @@ using "windows/console.zh" ; Imports puts, printf, and exit
 The build ships `windows/console.zh` and `windows/windows.zh` in `publish/include` beside both
 compiler executable. Run `.\zero.exe run samples\Windows\win-cli-01-hello-using.zasm` from `publish`
 to try it. Add your own search directories with repeated `-I "headers"` options.
-See [Using included files](../docs/Zero-Assembly-Include-Files.md).
+See [Using included files](../docs/zasm/ZASM-Include-Files.md).
 For the full DLL-specific catalog, see [Windows API headers](../docs/windows-headers.md).
 
 Import Address Table lookup references imported functions and can be called by their names in brackets:
