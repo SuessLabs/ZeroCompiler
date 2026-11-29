@@ -53,16 +53,26 @@ It publishes these immutable records from `Zero.Ide.Events`:
 | `ExecutionStateChangedEvent` | A workflow stage is entered, including the `Built` progress notification and terminal outcomes. |
 | `BuildStartedEvent` | Validation and saving succeeded and the compiler is about to run. |
 | `BuildCompletedEvent` | A compiler attempt finishes, fails, or throws, before launching the output. |
+| `BuildStatusChangedEvent` | The shell reports compilation, success, failure, clean, or launch-failure status; the toolbar applies it on the UI thread. |
+| `ProgramStateChangedEvent` | An application launched without debugging starts or exits, or exit monitoring fails; `RunId` correlates its lifecycle. |
 | `WorkspaceOpenedEvent` | A folder is selected and its explorer root is initialized; children load lazily. |
+| `DebugStateChangedEvent` | Any debugger lifecycle transition; one ordered stream drives toolbar running, breakpoint, and idle status. |
 | `DebugStoppedEvent` | Debugging pauses at entry, a breakpoint, a step, or an exception; includes a copied register snapshot. |
 | `DebugSessionEndedEvent` | A debug session exits or faults. |
 
-All events include a UTC `Timestamp`. Execution and build notifications share an
+All events include a UTC `Timestamp`. Execution-state and compiler-attempt notifications share an
 `ExecutionId`, source path, mode, and configuration. A canceled save or validation
 failure has a terminal state notification but no compiler-attempt events.
 `BuildCompletedEvent.Succeeded` describes compilation; a later launch can still
 fail. Native debugger notifications come from `IDebugSession`, which owns the
 running/paused lifecycle after the build workflow finishes.
+
+Build-and-run workflow completion means the application was launched. Its process
+is observed asynchronously by `ProgramRunner`; the toolbar remains **Running...**
+until the application exits. Multiple launched applications are tracked by `RunId`.
+Compiler activity and build errors take priority over application running status.
+The process handle is released after exit, and closing the IDE does not stop
+independently launched applications.
 
 Inject `IIdeEventService` into subscribers and retain the subscription token:
 
