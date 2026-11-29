@@ -17,41 +17,36 @@ namespace Zero.Dbg.WinPe;
 public sealed class WinPeDebugSession : IDebugSession
 {
   private readonly Dictionary<uint, Breakpoint> _breakpoints = [];
-
   private readonly byte[] _byte = new byte[1];
-
   private readonly AutoResetEvent _commandReady = new(false);
-
   private readonly ConcurrentQueue<Command> _commands = new();
-
   private readonly object _lifecycle = new();
-
   private readonly List<IntPtr> _suspended = [];
-
   private readonly Dictionary<uint, IntPtr> _threads = [];
 
   private bool _entryReached, _pauseRequested, _stopping, _pauseAfterStep, _disposed;
-
   private TaskCompletionSource _finished = Completed();
-
   private uint _imageBase, _mainThread;
-
   private DebugLaunchOptions _options = null!;
-
   private IntPtr _process;
-
   private Breakpoint? _rearm;
-
   private DebugSnapshot _snapshot = new(DebugState.Idle, "Ready");
-
   private TaskCompletionSource _started = NewCompletion();
-
   private uint _stepThread;
 
   public event EventHandler<DebugSnapshot>? Changed;
 
+  /// <summary>Represents the kinds of debugger commands supported by the runtime control flow.</summary>
+  /// <remarks>Use these values to identify how execution should be controlled, including continuing, pausing,
+  /// stepping, managing breakpoints, or stopping.</remarks>
   private enum CommandKind
-  { Continue, Pause, StepOver, Breakpoints, Stop }
+  {
+    Continue,
+    Pause,
+    StepOver,
+    Breakpoints,
+    Stop,
+  }
 
   private sealed record Command(CommandKind Kind, IReadOnlyList<SourceBreakpoint>? Breakpoints = null);
 
@@ -66,7 +61,9 @@ public sealed class WinPeDebugSession : IDebugSession
     await StopAsync().ConfigureAwait(false);
     lock (_lifecycle)
     {
-      if (_disposed) return;
+      if (_disposed)
+        return;
+
       _disposed = true;
       _commandReady.Dispose();
     }
@@ -77,16 +74,26 @@ public sealed class WinPeDebugSession : IDebugSession
     lock (_lifecycle)
     {
       ObjectDisposedException.ThrowIf(_disposed, this);
-      if (!_finished.Task.IsCompleted) throw new InvalidOperationException("A debug session is already active.");
-      if (!IsSupported) throw new PlatformNotSupportedException("PE debugging requires a Windows x64 host.");
-      if (options.Map.Target != "windows-x86") throw new NotSupportedException("This debugger supports Windows x86 PE32 programs.");
+
+      if (!_finished.Task.IsCompleted)
+        throw new InvalidOperationException("A debug session is already active.");
+
+      if (!IsSupported)
+        throw new PlatformNotSupportedException("PE debugging requires a Windows x64 host.");
+
+      if (options.Map.Target != "windows-x86")
+        throw new NotSupportedException("This debugger supports Windows x86 PE32 programs.");
+
       options.Map.Validate(options.ExecutablePath);
+
       if (options.Map.FindInstruction(options.Map.EntryRva) is null)
         throw new InvalidDataException("Debugging requires an instruction at the executable entry point. Place a jump before inline data.");
+
       using (var reader = new PEReader(File.OpenRead(options.ExecutablePath)))
       {
         if (reader.PEHeaders.CoffHeader.Machine != Machine.I386 || reader.PEHeaders.PEHeader?.Magic != PEMagic.PE32)
           throw new InvalidDataException("Expected a Windows x86 PE32 executable.");
+
         if (reader.PEHeaders.PEHeader.AddressOfEntryPoint != options.Map.EntryRva)
           throw new InvalidDataException("The debugger map entry point does not match the executable.");
       }
@@ -98,12 +105,20 @@ public sealed class WinPeDebugSession : IDebugSession
       _threads.Clear();
       _breakpoints.Clear();
       _suspended.Clear();
-      while (_commands.TryDequeue(out _)) { }
+
+      while (_commands.TryDequeue(out _))
+        ;
 
       _started = NewCompletion();
       _finished = NewCompletion();
+
       Publish(new(DebugState.Starting, "Starting debugger"));
-      new Thread(DebugLoop) { IsBackground = true, Name = "Zero.Dbg.WinPe" }.Start();
+      new Thread(DebugLoop)
+      {
+        IsBackground = true,
+        Name = "Zero.Dbg.WinPe"
+      }.Start();
+
       return _started.Task;
     }
   }
@@ -119,14 +134,17 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     lock (_lifecycle)
     {
-      if (!_finished.Task.IsCompleted) Enqueue(new(CommandKind.Stop));
+      if (!_finished.Task.IsCompleted)
+        Enqueue(new(CommandKind.Stop));
+
       return _finished.Task;
     }
   }
 
   private static void Check(bool success)
   {
-    if (!success) throw new Win32Exception(Marshal.GetLastPInvokeError());
+    if (!success)
+      throw new Win32Exception(Marshal.GetLastPInvokeError());
   }
 
   private static TaskCompletionSource Completed()
@@ -140,30 +158,47 @@ public sealed class WinPeDebugSession : IDebugSession
 
   private Breakpoint AddBreakpoint(uint address)
   {
-    if (_breakpoints.TryGetValue(address, out var existing)) return existing;
+    if (_breakpoints.TryGetValue(address, out var existing))
+      return existing;
+
     Check(Native.ReadProcessMemory(_process, (IntPtr)(long)address, _byte, 1, out var read));
-    if (read != 1) throw new IOException("Could not read breakpoint instruction.");
+
+    if (read != 1)
+      throw new IOException("Could not read breakpoint instruction.");
+
     var breakpoint = new Breakpoint(address, _byte[0]);
     _breakpoints.Add(address, breakpoint);
+
     return breakpoint;
   }
 
   private void ApplyBreakpoints(IReadOnlyList<SourceBreakpoint> requested)
   {
     _options = _options with { Breakpoints = requested };
-    foreach (var breakpoint in _breakpoints.Values) breakpoint.User = false;
+
+    foreach (var breakpoint in _breakpoints.Values)
+      breakpoint.User = false;
+
     foreach (var source in requested)
     {
       var instruction = _options.Map.FindInstruction(source.FilePath, source.Line);
-      if (instruction is null) continue; // Comments, labels, directives and data never bind.
+
+      // Comments, labels, directives and data never bind.
+      if (instruction is null)
+        continue;
+
       AddBreakpoint(checked(_imageBase + instruction.Rva)).User = true;
     }
 
     foreach (var breakpoint in _breakpoints.Values)
     {
-      if (ReferenceEquals(breakpoint, _rearm)) continue;
-      if (breakpoint.User || breakpoint.Temporary) Install(breakpoint);
-      else Restore(breakpoint);
+      if (ReferenceEquals(breakpoint, _rearm))
+        continue;
+
+      if (breakpoint.User || breakpoint.Temporary)
+        Install(breakpoint);
+      else
+        Restore(breakpoint);
     }
   }
 
@@ -171,24 +206,44 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     var context = GetContext(threadId);
     context.EFlags |= Native.TrapFlag;
+
     SetContext(threadId, ref context);
+
     _stepThread = threadId;
     _pauseAfterStep = pauseAfter;
+
     foreach (var thread in _threads)
-      if (thread.Key != threadId) Suspend(thread.Value);
+      if (thread.Key != threadId)
+        Suspend(thread.Value);
   }
 
   private void DebugLoop()
   {
-    var startup = new Native.StartupInfo { Size = (uint)Marshal.SizeOf<Native.StartupInfo>() };
+    var startup = new Native.StartupInfo
+    {
+      Size = (uint)Marshal.SizeOf<Native.StartupInfo>(),
+    };
+
     Native.ProcessInformation process = default;
     Native.DebugEvent? currentEvent = null;
+
     try
     {
-      Check(Native.CreateProcess(Path.GetFullPath(_options.ExecutablePath), IntPtr.Zero, IntPtr.Zero,
-        IntPtr.Zero, false, 0x00000002, IntPtr.Zero, _options.WorkingDirectory, ref startup, out process));
+      Check(Native.CreateProcess(
+        Path.GetFullPath(_options.ExecutablePath),
+        IntPtr.Zero,
+        IntPtr.Zero,
+        IntPtr.Zero,
+        false,
+        0x00000002,
+        IntPtr.Zero,
+        _options.WorkingDirectory,
+        ref startup,
+        out process));
+
       _process = process.Process;
       _mainThread = process.ThreadId;
+
       // CreateProcess's handles are owned here; event thread handles are managed by the OS.
       while (true)
       {
@@ -196,26 +251,35 @@ public sealed class WinPeDebugSession : IDebugSession
         if (!Native.WaitForDebugEventEx(out var debugEvent, 50))
         {
           int error = Marshal.GetLastPInvokeError();
-          if (error == 121) continue; // ERROR_SEM_TIMEOUT
+
+          if (error == 121)
+            continue; // ERROR_SEM_TIMEOUT
+
           throw new Win32Exception(error);
         }
 
         currentEvent = debugEvent;
         uint status = Native.Continue;
+
         switch (debugEvent.Code)
         {
           case 3: // CREATE_PROCESS_DEBUG_EVENT
             _imageBase = checked((uint)debugEvent.ImageBase.ToInt64());
             _threads.Add(debugEvent.ThreadId, debugEvent.InitialThread);
-            if (debugEvent.File != IntPtr.Zero) Native.CloseHandle(debugEvent.File);
+            if (debugEvent.File != IntPtr.Zero)
+              Native.CloseHandle(debugEvent.File);
+
             ApplyBreakpoints(_options.Breakpoints);
+
             var entry = AddBreakpoint(checked(_imageBase + _options.Map.EntryRva));
             entry.Temporary = true;
+
             Install(entry);
             break;
 
           case 2: // CREATE_THREAD_DEBUG_EVENT: hThread occupies the first union field.
             _threads.Add(debugEvent.ThreadId, debugEvent.File);
+
             if (_rearm is not null || _stepThread != 0)
               Suspend(debugEvent.File);
             break;
@@ -225,7 +289,8 @@ public sealed class WinPeDebugSession : IDebugSession
             break;
 
           case 6: // LOAD_DLL_DEBUG_EVENT
-            if (debugEvent.File != IntPtr.Zero) Native.CloseHandle(debugEvent.File);
+            if (debugEvent.File != IntPtr.Zero)
+              Native.CloseHandle(debugEvent.File);
             break;
 
           case 1:
@@ -235,10 +300,17 @@ public sealed class WinPeDebugSession : IDebugSession
           case 5: // EXIT_PROCESS_DEBUG_EVENT
             Check(Native.ContinueDebugEvent(debugEvent.ProcessId, debugEvent.ThreadId, Native.Continue));
             currentEvent = null;
+
             if (Native.WaitForSingleObject(_process, 5000) != 0)
               throw new TimeoutException("The debuggee did not finish terminating.");
-            Publish(new(DebugState.Exited, $"Process exited with code {debugEvent.ExitCode}.", ExitCode: debugEvent.ExitCode));
+
+            Publish(new(
+              DebugState.Exited,
+              $"Process exited with code {debugEvent.ExitCode}.",
+              ExitCode: debugEvent.ExitCode));
+
             _started.TrySetException(new InvalidOperationException("The program exited before reaching its entry point."));
+
             return;
         }
 
@@ -248,19 +320,27 @@ public sealed class WinPeDebugSession : IDebugSession
     }
     catch (Exception ex)
     {
-      if (_process != IntPtr.Zero) Native.TerminateProcess(_process, 1);
+      if (_process != IntPtr.Zero)
+        Native.TerminateProcess(_process, 1);
+
       if (currentEvent is { } outstanding)
         Native.ContinueDebugEvent(outstanding.ProcessId, outstanding.ThreadId, Native.Continue);
+
       // Drain termination events before leaving the thread that owns the debug port.
       // Closing our handles alone does not release a pending debug event.
       if (_process != IntPtr.Zero)
       {
         for (int i = 0; i < 40; i++)
         {
-          if (!Native.WaitForDebugEventEx(out var pending, 50)) continue;
-          if (pending.Code is 3 or 6 && pending.File != IntPtr.Zero) Native.CloseHandle(pending.File);
+          if (!Native.WaitForDebugEventEx(out var pending, 50))
+            continue;
+
+          if (pending.Code is 3 or 6 && pending.File != IntPtr.Zero)
+            Native.CloseHandle(pending.File);
+
           Native.ContinueDebugEvent(pending.ProcessId, pending.ThreadId, Native.Continue);
-          if (pending.Code == 5) break;
+          if (pending.Code == 5)
+            break;
         }
 
         Native.WaitForSingleObject(_process, 5000);
@@ -273,8 +353,13 @@ public sealed class WinPeDebugSession : IDebugSession
     {
       _threads.Clear();
       _suspended.Clear();
-      if (process.Thread != IntPtr.Zero) Native.CloseHandle(process.Thread);
-      if (process.Process != IntPtr.Zero) Native.CloseHandle(process.Process);
+
+      if (process.Thread != IntPtr.Zero)
+        Native.CloseHandle(process.Thread);
+
+      if (process.Process != IntPtr.Zero)
+        Native.CloseHandle(process.Process);
+
       _process = IntPtr.Zero;
       _finished.TrySetResult();
     }
@@ -311,7 +396,9 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     lock (_lifecycle)
     {
-      if (_disposed || _finished.Task.IsCompleted) return;
+      if (_disposed || _finished.Task.IsCompleted)
+        return;
+
       _commands.Enqueue(command);
       _commandReady.Set();
     }
@@ -326,17 +413,24 @@ public sealed class WinPeDebugSession : IDebugSession
 
   private uint HandleException(Native.DebugEvent debugEvent)
   {
-    if (_stopping) return Native.NotHandled;
+    if (_stopping)
+      return Native.NotHandled;
+
     uint code = debugEvent.ExceptionCode;
     uint address = unchecked((uint)debugEvent.ExceptionAddress.ToInt64());
+
     if (code is Native.SingleStep or Native.WowSingleStep && debugEvent.ThreadId == _stepThread)
     {
       var context = GetContext(debugEvent.ThreadId);
       context.EFlags &= ~Native.TrapFlag;
+
       SetContext(debugEvent.ThreadId, ref context);
+
       if (_rearm is { } rearm)
       {
-        if (rearm.User || rearm.Temporary) Install(rearm);
+        if (rearm.User || rearm.Temporary)
+          Install(rearm);
+
         _rearm = null;
       }
 
@@ -351,12 +445,13 @@ public sealed class WinPeDebugSession : IDebugSession
         {
           Restore(next);
           _rearm = next;
+
           if (next.Temporary && (next.TemporaryThread == 0 ||
               (next.TemporaryThread == debugEvent.ThreadId && context.Esp >= next.StackPointer)))
             next.Temporary = false;
         }
 
-        return WaitWhilePaused(debugEvent.ThreadId, "Step complete", Native.Continue);
+        return WaitWhilePaused(debugEvent.ThreadId, DebugStopReasons.StepComplete, Native.Continue);
       }
 
       return Native.Continue;
@@ -367,13 +462,20 @@ public sealed class WinPeDebugSession : IDebugSession
       if (_breakpoints.TryGetValue(address, out var breakpoint) && breakpoint.Installed)
       {
         var context = GetContext(debugEvent.ThreadId);
+
         Restore(breakpoint);
+
         context.Eip = address; // INT3 reports EIP immediately after its one-byte opcode.
+
         SetContext(debugEvent.ThreadId, ref context);
+
         _rearm = breakpoint;
         bool temporaryHit = breakpoint.Temporary &&
           (breakpoint.TemporaryThread == 0 || (breakpoint.TemporaryThread == debugEvent.ThreadId && context.Esp >= breakpoint.StackPointer));
-        if (temporaryHit) breakpoint.Temporary = false;
+
+        if (temporaryHit)
+          breakpoint.Temporary = false;
+
         if (!breakpoint.User && !temporaryHit)
         {
           BeginStep(debugEvent.ThreadId, false);
@@ -382,27 +484,44 @@ public sealed class WinPeDebugSession : IDebugSession
 
         bool first = !_entryReached;
         _entryReached = true;
-        return WaitWhilePaused(debugEvent.ThreadId, first ? "Program entry" : "Breakpoint", Native.Continue);
+
+        var reason = first
+          ? "Program entry"
+          : (breakpoint.User
+              ? DebugStopReasons.Breakpoint
+              : DebugStopReasons.StepComplete);
+
+        return WaitWhilePaused(debugEvent.ThreadId, reason, Native.Continue);
       }
 
       if (_pauseRequested)
       {
         _pauseRequested = false;
-        uint thread = _threads.ContainsKey(_mainThread) ? _mainThread : debugEvent.ThreadId;
+
+        uint thread = _threads.ContainsKey(_mainThread)
+          ? _mainThread
+          : debugEvent.ThreadId;
+
         return WaitWhilePaused(thread, "Paused", Native.Continue);
       }
+
       // Windows and WOW64 report loader breakpoints before user entry.
-      if (!_entryReached) return Native.Continue;
+      if (!_entryReached)
+        return Native.Continue;
     }
 
     // First-chance exceptions belong to the program. Stop only on an unhandled exception.
-    if (debugEvent.FirstChance != 0) return Native.NotHandled;
+    if (debugEvent.FirstChance != 0)
+      return Native.NotHandled;
+
     return WaitWhilePaused(debugEvent.ThreadId, $"Unhandled exception 0x{code:X8} at 0x{address:X8}", Native.NotHandled);
   }
 
   private void Install(Breakpoint breakpoint)
   {
-    if (breakpoint.Installed) return;
+    if (breakpoint.Installed)
+      return;
+
     WriteByte(breakpoint.Address, 0xCC);
     breakpoint.Installed = true;
   }
@@ -417,26 +536,35 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     ApplyBreakpoints(_options.Breakpoints);
     var c = GetContext(threadId);
-    var location = c.Eip >= _imageBase ? _options.Map.FindInstruction(c.Eip - _imageBase) : null;
+
+    var location = c.Eip >= _imageBase
+      ? _options.Map.FindInstruction(c.Eip - _imageBase)
+      : null;
+
     RegisterValue[] registers =
     [
       new("EAX", c.Eax), new("EBX", c.Ebx), new("ECX", c.Ecx), new("EDX", c.Edx),
       new("ESI", c.Esi), new("EDI", c.Edi), new("EBP", c.Ebp), new("ESP", c.Esp),
       new("EIP", c.Eip), new("EFLAGS", c.EFlags),
     ];
+
     Publish(new(DebugState.Paused, reason, threadId, c.Eip, location, registers));
   }
 
   private void Restore(Breakpoint breakpoint)
   {
-    if (!breakpoint.Installed) return;
+    if (!breakpoint.Installed)
+      return;
+
     WriteByte(breakpoint.Address, breakpoint.Original);
     breakpoint.Installed = false;
   }
 
   private void ResumeOthers()
   {
-    foreach (var thread in _suspended) Native.ResumeThread(thread);
+    foreach (var thread in _suspended)
+      Native.ResumeThread(thread);
+
     _suspended.Clear();
   }
 
@@ -445,7 +573,9 @@ public sealed class WinPeDebugSession : IDebugSession
 
   private void Suspend(IntPtr thread)
   {
-    if (Native.SuspendThread(thread) == uint.MaxValue) throw new Win32Exception(Marshal.GetLastPInvokeError());
+    if (Native.SuspendThread(thread) == uint.MaxValue)
+      throw new Win32Exception(Marshal.GetLastPInvokeError());
+
     _suspended.Add(thread);
   }
 
@@ -453,25 +583,43 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     PublishPaused(threadId, reason);
     _started.TrySetResult();
+
     while (true)
     {
-      if (!_commands.TryDequeue(out var command)) { _commandReady.WaitOne(); continue; }
+      if (!_commands.TryDequeue(out var command))
+      {
+        _commandReady.WaitOne();
+        continue;
+      }
 
-      if (command.Kind == CommandKind.Breakpoints) { ApplyBreakpoints(command.Breakpoints!); continue; }
+      if (command.Kind == CommandKind.Breakpoints)
+      {
+        ApplyBreakpoints(command.Breakpoints!);
+        continue;
+      }
 
-      if (command.Kind == CommandKind.Pause) continue;
+      if (command.Kind == CommandKind.Pause)
+        continue;
+
       if (command.Kind == CommandKind.Stop)
       {
         _stopping = true;
         Check(Native.TerminateProcess(_process, 0));
         return Native.Continue;
       }
+
       // Never single-step an exception that must be delivered to the debuggee.
-      if (continueStatus == Native.NotHandled && command.Kind == CommandKind.StepOver) continue;
+      if (continueStatus == Native.NotHandled && command.Kind == CommandKind.StepOver)
+        continue;
+
       if (command.Kind == CommandKind.StepOver)
       {
         var context = GetContext(threadId);
-        var instruction = context.Eip >= _imageBase ? _options.Map.FindInstruction(context.Eip - _imageBase) : null;
+
+        var instruction = context.Eip >= _imageBase
+          ? _options.Map.FindInstruction(context.Eip - _imageBase)
+          : null;
+
         if (instruction?.IsCall == true)
         {
           var next = AddBreakpoint(checked(context.Eip + (uint)instruction.Size));
@@ -479,12 +627,22 @@ public sealed class WinPeDebugSession : IDebugSession
           next.TemporaryThread = threadId;
           next.StackPointer = context.Esp;
           Install(next);
-          if (_rearm is not null) BeginStep(threadId, false);
+
+          if (_rearm is not null)
+            BeginStep(threadId, false);
         }
-        else BeginStep(threadId, true);
+        else
+        {
+          BeginStep(threadId, true);
+        }
       }
-      else if (_rearm is not null) BeginStep(threadId, false);
+      else if (_rearm is not null)
+      {
+        BeginStep(threadId, false);
+      }
+
       Publish(new(DebugState.Running, "Running"));
+
       return continueStatus;
     }
   }
@@ -493,7 +651,10 @@ public sealed class WinPeDebugSession : IDebugSession
   {
     _byte[0] = value;
     Check(Native.WriteProcessMemory(_process, (IntPtr)(long)address, _byte, 1, out var written));
-    if (written != 1) throw new IOException("Could not write breakpoint instruction.");
+
+    if (written != 1)
+      throw new IOException("Could not write breakpoint instruction.");
+
     Check(Native.FlushInstructionCache(_process, (IntPtr)(long)address, 1));
   }
 

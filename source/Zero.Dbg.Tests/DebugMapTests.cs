@@ -4,8 +4,6 @@
 using System;
 using System.IO;
 using Zero.Compilation;
-using Zero.Dbg;
-using Zero.Parsing;
 
 namespace Zero.Dbg.Tests;
 

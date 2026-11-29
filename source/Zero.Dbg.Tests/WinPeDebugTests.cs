@@ -4,7 +4,6 @@
 using System;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using Zero.Dbg;
 using Zero.Dbg.WinPe;
 
 namespace Zero.Dbg.Tests;
@@ -37,6 +36,7 @@ public class WinPeDebugTests
     var stopped = await PausedAsync(events);
 
     Assert.AreEqual(fixture.Header, stopped.Location!.FilePath);
+    Assert.AreEqual(DebugStopReasons.Breakpoint, stopped.Reason);
     Assert.AreEqual(2, stopped.Location.Line);
 
     await session.StopAsync()
@@ -145,12 +145,14 @@ public class WinPeDebugTests
     var atCall = await PausedAsync(events);
 
     Assert.AreEqual(3, atCall.Location!.Line);
+    Assert.AreEqual(DebugStopReasons.StepComplete, atCall.Reason);
     Assert.AreEqual(1u, Register(atCall, "EAX"));
 
     session.StepOver();
     var afterCall = await PausedAsync(events);
 
     Assert.AreEqual(4, afterCall.Location!.Line);
+    Assert.AreEqual(DebugStopReasons.StepComplete, afterCall.Reason);
     Assert.AreEqual(3u, Register(afterCall, "EAX"));
 
     session.StepOver();
