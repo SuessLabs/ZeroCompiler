@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/IDE/Addins/">
     <Project Path="Addins/Zero.Ide.Addins.Sample/Zero.Ide.Addins.Sample.csproj" />
+    <Project Path="Addins/Zero.Ide.Addins.ZeroCompiler/Zero.Ide.Addins.ZeroCompiler.csproj" />
   </Folder>
   <Folder Name="/IDE/DotNet.Addins/">
     <Project Path="../libs/DotNet.Addins/Mono.Addins.CecilReflector/Mono.Addins.CecilReflector.csproj" Id="42d1ce65-a14b-4218-b787-58ad7aa68513" />
