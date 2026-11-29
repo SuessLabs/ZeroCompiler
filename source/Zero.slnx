@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/IDE/Addins/">
     <Project Path="Addins/Zero.Ide.Addins.Sample/Zero.Ide.Addins.Sample.csproj" />
+    <Project Path="Addins/Zero.Ide.Addins.Git/Zero.Ide.Addins.Git.csproj" />
     <Project Path="Addins/Zero.Ide.Addins.ZeroCompiler/Zero.Ide.Addins.ZeroCompiler.csproj" />
   </Folder>
   <Folder Name="/IDE/DotNet.Addins/">
