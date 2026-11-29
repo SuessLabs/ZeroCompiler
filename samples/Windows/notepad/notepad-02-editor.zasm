@@ -1,12 +1,17 @@
 ; Zero Notepad: Windows x86. Compile this file with zero.exe.
 ; Numeric constants below are Win32 values; no macros or writable sections needed.
+
+// Create Windows 32-bit app
 #TARGET windows-x86
+
 #IMPORT kernel32.dll, GetModuleHandleA, GlobalAlloc, GlobalFree, ExitProcess
 #IMPORT user32.dll, LoadCursorA, RegisterClassA, CreateWindowExA, ShowWindow, UpdateWindow
 #IMPORT user32.dll, GetMessageA, TranslateMessage, DispatchMessageA, DefWindowProcA, PostQuitMessage
 #IMPORT user32.dll, GetWindowLongA, SetWindowLongA, SendMessageA, MessageBoxA
 #IMPORT user32.dll, GetClientRect, MoveWindow, GetWindowTextA, GetWindowTextLengthA, SetWindowTextA, DestroyWindow
 #IMPORT msvcrt.dll, memcpy
+
+// Jump to entrypoint
 jmp start
 
 window_class db 'ZeroNotepadClass', 0
@@ -19,6 +24,8 @@ save_text db 'Save', 0
 save_as_text db 'Save As', 0
 close_text db 'Close', 0
 stage_text db 'The file buttons are connected in Chapter 4.4.', 0
+
+; Main entry point
 start:
   ; Zero-initialized, writable state: +0 editor HWND, +4 dirty flag,
   ; +8 current path[260], +268 dialog path[260], +528 text buffer[65537].

@@ -1,6 +1,10 @@
 ; Zero Notepad: Windows x86. Compile this file with zero.exe.
 ; Numeric constants below are Win32 values; no macros or writable sections needed.
+
+// Create Windows 32-bit app
 #TARGET windows-x86
+
+// Include external APIs
 #IMPORT kernel32.dll, GetModuleHandleA, GlobalAlloc, GlobalFree, ExitProcess
 #IMPORT user32.dll, LoadCursorA, RegisterClassA, CreateWindowExA, ShowWindow, UpdateWindow
 #IMPORT user32.dll, GetMessageA, TranslateMessage, DispatchMessageA, DefWindowProcA, PostQuitMessage
@@ -9,6 +13,8 @@
 #IMPORT msvcrt.dll, memcpy
 #IMPORT comdlg32.dll, GetOpenFileNameA, GetSaveFileNameA, CommDlgExtendedError
 #IMPORT msvcrt.dll, memset, strcpy, strlen, fopen, fread, fwrite, ferror, fclose
+
+// Jump to entrypoint
 jmp start
 
 window_class db 'ZeroNotepadClass', 0
@@ -29,6 +35,8 @@ read_error db 'Cannot open this text file. It must be at most 65535 bytes and co
 write_error db 'Saving failed. Check the destination and available disk space. The file may be incomplete.', 0
 dialog_error db 'The file dialog could not be opened.', 0
 discard_text db 'Save changes before continuing?', 0
+
+; Main entry point
 start:
   ; Zero-initialized, writable state: +0 editor HWND, +4 dirty flag,
   ; +8 current path[260], +268 dialog path[260], +528 text buffer[65537].
@@ -80,8 +88,10 @@ start:
   push window_class      ; lpClassName: registered class name.
   push 0                 ; dwExStyle: no extended styles.
   call [CreateWindowExA]
+
   test eax, eax
   jz failed
+
   push eax
   pop ebx                ; EBX = main window HWND.
 
