@@ -54,6 +54,13 @@ jobs:
         id: version
         run: ./.github/scripts/update-version.ps1
 
+      # Versioning can switch commits; initialize dependencies at the final release commit.
+      - name: Initialize release submodules
+        if: env.TARGET_BRANCH == 'master'
+        run: |
+          git submodule update --init --recursive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Install .NET 10 SDK
         if: env.TARGET_BRANCH == 'master'
         run: |
