@@ -119,7 +119,7 @@ console subsystem; this example does not select a separate GUI subsystem.
 ## Next Steps
 
 - [Include guide](ZASM-Include-Files.md): put shared source in `.zh` files and use custom `-I` paths.
-- [String concatenation tutorial](../tutorial-zasm-concat.md): print separate strings, then join them with a space.
+- [String concatenation tutorial](ZASM-Tutorial-Concat.md): print separate strings, then join them with a space.
 - [Sample guide](https://github.com/SuessLabs/ZeroCompiler/blob/master/samples/readme.md): explore the full sample collection, including editable Windows controls.
 - [Instruction reference](ZASM-Reference.md#instruction-reference): choose supported operand forms.
 

@@ -460,7 +460,7 @@ choosing future instruction forms; a lookup-table entry alone is insufficient.
 - [Full ZASM reference](ZASM-Reference.md): syntax, operands, registers, labels, imports, and calling conventions.
 - [Linux x64 and ELF64](../linux64.md): AMD64 operands, syscall examples, and executable layout.
 - [Include files](ZASM-Include-Files.md): shared headers, search paths, and source loading.
-- [Examples](ZASM-Examples.md) and [string concatenation tutorial](../tutorial-zasm-concat.md): working assembly programs.
+- [Examples](ZASM-Examples.md) and [string concatenation tutorial](ZASM-Tutorial-Concat.md): working assembly programs.
 - [Feature roadmap](ZASM-Coming-Soon.md): implemented capabilities and proposed priorities.
 - [vNext sandbox](ZASM-vNext-Sandbox.md): experimental syntax proposals, separate from current support.
 

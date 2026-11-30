@@ -12,9 +12,9 @@
     <Project Path="Addins/Zero.Ide.Addins.Git/Zero.Ide.Addins.Git.csproj" />
     <Project Path="Addins/Zero.Ide.Addins.ZeroCompiler/Zero.Ide.Addins.ZeroCompiler.csproj" />
   </Folder>
-  <Folder Name="/IDE/DotNet.Addins/">
-    <Project Path="../libs/DotNet.Addins/Mono.Addins.CecilReflector/Mono.Addins.CecilReflector.csproj" Id="42d1ce65-a14b-4218-b787-58ad7aa68513" />
-    <Project Path="../libs/DotNet.Addins/Mono.Addins/Mono.Addins.csproj" />
+  <Folder Name="/IDE/Lite.Addins/">
+    <Project Path="../libs/Lite.Addins/Lite.Addins.CecilReflector/Lite.Addins.CecilReflector.csproj" Id="42d1ce65-a14b-4218-b787-58ad7aa68513" />
+    <Project Path="../libs/Lite.Addins/Lite.Addins/Lite.Addins.csproj" />
   </Folder>
   <Folder Name="/Installer/">
     <File Path="../installer/build-installers.ps1" />

@@ -287,7 +287,7 @@ From the release folder, also try:
 .\zero.exe run samples\Windows\win-ui-02-controls.zasm
 ```
 
-- [String concatenation tutorial](tutorial-zasm-concat.md): a short walkthrough with a mnemonic table.
+- [String concatenation tutorial](zasm/ZASM-Tutorial-Concat.md): a short walkthrough with a mnemonic table.
 - [Sample guide](https://github.com/SuessLabs/ZeroCompiler/blob/master/samples/readme.md): console, arithmetic, strings, MessageBox, and controls.
 - [Windows API headers](windows-headers.md): core Windows APIs, controls, dialogs, drawing, shell, networking, COM, and more.
 - [Linux x86-64 and ELF64](linux64.md): compile and run a syscall-based Linux console application.
