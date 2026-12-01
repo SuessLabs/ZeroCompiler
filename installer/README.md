@@ -1,6 +1,6 @@
-# Zero installers
+# Zero compiler installers
 
-Two products share one installation root:
+The compiler package installs this layout.
 
 ```text
 Zero/
@@ -8,137 +8,75 @@ Zero/
   include/
   samples/
   docs/
-  ide/Zero.Ide.exe   # Zero.Ide on Linux/macOS, with all IDE DLLs here
 ```
 
-The CLI package owns `bin`, `include`, `samples`, and `docs`. The IDE package
-owns `ide` and its launcher. The IDE discovers `../bin/zero` automatically for
-new or blank settings; explicit compiler selections remain authoritative. Includes resolve
-from `../include` when the compiler lives in `bin`.
+Zero IDE is maintained and packaged in the [Zero.Ide repository](https://github.com/SuessLabs/Zero.Ide).
+This repository builds the compiler, CLI, shared debugger library, Windows debugger backend, and their tests.
 
 ## Build
 
-Run from the repository root with PowerShell 7, the .NET 10 SDK, and the platform's
-Native AOT prerequisites. Build on the target OS. Each run publishes self-contained
-CLI and IDE payloads into a fresh staging directory; the IDE needs no installed
-.NET runtime. Versions default to the projects' independent version properties.
-Installer builds require three- or four-component numeric release versions.
+Use PowerShell 7, the .NET 10 SDK, and the host platform's Native AOT toolchain.
+Run these commands from the repository root.
 
 ```powershell
-# Download verified, pinned packaging dependencies into the Git-ignored tools folder.
 ./ud.ps1
-
-# Build, validate samples, and generate both installers (also runs ud.ps1).
 ./publish.ps1
-
-# Windows packaging only: automatically uses tools/nsis/<version>/.../makensis.exe.
-./installer/build-installers.ps1
-
-# Linux: ud.ps1 downloads nFPM for the host. Install the Native AOT toolchain first.
 ./publish.ps1 -Runtime linux-x64
 ./publish.ps1 -Runtime linux-arm64
-
-# macOS: install Xcode command line tools (pkgbuild, productbuild, clang).
 ./publish.ps1 -Runtime osx-arm64
 ./publish.ps1 -Runtime osx-x64
-
-# Override independent versions, or publish payloads without invoking packaging tools.
-./installer/build-installers.ps1 -CompilerVersion 0.0.5.0 -IdeVersion 0.1.1.0 -StageOnly
 ```
 
-Installers and their `SHA256SUMS` appear directly in `publish/`, alongside the
-portable compiler output. Staged payloads remain under `output/installers/<runtime>/`;
-`staging.json` there records their paths and versions. Both directories are ignored
-by Git. The installer checksum file covers installer packages, not the portable
-compiler executable. Standalone packaging can override `-Destination`.
+Publish on the target operating system. Windows requires Visual Studio C++ and the Windows SDK.
+Linux requires clang and native development libraries. macOS requires Apple's command line tools.
 
-`publish.ps1` defaults to the host runtime and forwards `-Configuration`, `-Runtime`,
-`-OptimizationPreference`, `-CompilerVersion` (alias `-Version`), and `-IdeVersion`.
-It stops on dependency/build/packaging failure and reuses the compiler just built by
-`build.ps1`, avoiding a second Native AOT publish. It does not upload releases or
-install the generated packages. Run unit tests separately before releasing.
-
-`ud.ps1` downloads only packaging tools for the host: NSIS on Windows and nFPM on
-Linux. Versions, source URLs, and SHA-256 hashes are pinned in
-`installer/dependencies.json`; update that file when upgrading a tool. Archives are
-cached in `tools/downloads`, with extracted executables under `tools/nsis` or
-`tools/nfpm`. Subsequent runs verify and reuse cached archives without downloading;
-`./ud.ps1 -Force` downloads and extracts them again. Builds use explicit local tool
-paths without changing PATH or installing NSIS globally. Custom tools remain
-available through packaging's `-MakeNsis` and `-Nfpm` parameters.
-
-PowerShell 7, the .NET 10 SDK, and native toolchains remain system prerequisites:
-Visual Studio C++/Windows SDK on Windows, clang and development libraries on Linux,
-and Xcode command line tools on macOS. Apple packaging tools are used in place;
-they are not copied into `tools`. NuGet packages are restored normally by the build.
-
-## Windows / NSIS
-
-The CLI setup installs to `C:\Program Files\SuessLabs\Zero` by default and offers
-a custom destination and an unchecked **Add Zero CLI to the system PATH** option.
-Both products use the same root; installers reuse it on upgrades and reject a
-different root while either product remains installed. To relocate, uninstall
-the IDE and then CLI first. Administrator access is required.
-
-The IDE setup embeds the actual CLI setup and invokes it silently, passing its
-selected root and PATH option. CLI and IDE appear separately in Installed Apps.
-The CLI installer refuses downgrades; the IDE installer likewise refuses IDE
-downgrades. Reinstalling the same version repairs packaged files. A newer CLI
-already installed is retained. PATH updates preserve unexpanded entries, avoid
-duplicates, and remove an entry only if Zero added it. Reopen terminals afterward.
-PowerShell is used for PATH operations, without any downloaded NSIS plug-ins.
-
-The Windows setup wizard has an optional **Check for updates** page. Its button
-queries the latest stable GitHub release at `SuessLabs/ZeroCompiler`, compares the
-matching Windows x64 installer asset against this package's version, and offers
-to open the release download page. CLI and IDE versions are compared independently.
-Checking never downloads or runs another installer. Click Next to use the bundled
-version, even when a newer one exists. Offline errors, API rate limits, and missing
-assets do not block installation. Silent setup (including the IDE's embedded CLI)
-skips the page and makes no update request. No background updater is installed.
-Release automation publishes both installers and SHA256SUMS alongside the portable
-ZIP. Existing releases containing only ZIP files report no matching installer.
-Run `./installer/tests/test-update-check.ps1` to test without accessing GitHub.
-
-The IDE also offers **Help > Check for Updates**. After confirmation it downloads
-and verifies the combined IDE + CLI installer, prompts to save work, requests
-elevation, and closes. Setup accepts `/WAITPID=<ide-process-id>` and waits up to
-two minutes for that IDE process to exit before continuing. It refuses to proceed
-if waiting fails or times out. `/D` still selects the shared root and must be last.
-Ordinary setup launches omit `/WAITPID` and behave as before.
-
-Uninstall the IDE first, then CLI. IDE uninstall leaves CLI intact. CLI uninstall
-is blocked while the IDE is registered. Uninstall removes only files listed in
-the built payload, preserving extra user files. Do not edit installed samples;
-copy them to a writable workspace. Settings remain in the user's application-data
-directory. Upgrades can leave obsolete files from previous versions; uninstall
-before upgrading if dependency filenames change.
+`publish.ps1` builds the compiler and debugger, validates samples, publishes the native CLI, and generates compiler installers.
+Versions come from `source/Version.props`. Override them with `-CompilerVersion` and `-DebuggerVersion`.
+`-Version` remains an alias for the compiler version. Local builds keep the checked-in version numbers.
 
 ```powershell
-# Silent setup; /D must be last and is intentionally unquoted in NSIS syntax.
-./Zero.Cli-0.0.5.0-win-x64-Setup.exe /S /ADDPATH=1 /D=C:\Tools\Zero
+./publish.ps1 -CompilerVersion 0.2.3.0 -DebuggerVersion 0.2.3.0
+./installer/build-installers.ps1 -Runtime win-x64 -StageOnly
+./installer/build-installers.ps1 -CliPublishDirectory publish -MakeNsis path/to/makensis.exe
 ```
 
-## Linux / nFPM
+Installers and `SHA256SUMS` appear in `publish/`. Staged payloads use fresh directories under
+`output/installers/<runtime>/`. Its `staging.json` records the compiler version, debugger version, and CLI payload path.
+Checksums cover the installers produced for the current version and runtime.
 
-Produces CLI and IDE `.deb` and `.rpm` packages. Files live under
-`/opt/suesslabs/zero`, with `/usr/bin/zero` linking to `bin/zero`. This avoids
-editing shell profiles. The IDE adds a desktop entry and depends on a compatible
-CLI package. Install both downloaded files in one transaction using `apt install
-./zero-*.deb` or `dnf install ./zero-*.rpm`; native packages do not embed or run
-another installer. Package locations are fixed. The Avalonia runtime additionally
-needs a working desktop/X11 environment; verify dependencies on each supported
-distribution before releasing.
+`ud.ps1` downloads pinned NSIS or nFPM tools into the ignored `tools/` directory and verifies their SHA-256 hashes.
+Subsequent runs reuse verified downloads. macOS uses the installed `pkgbuild` and `clang` tools.
+Dependency versions and hashes are recorded in `installer/dependencies.json`.
 
-## macOS / Apple packaging tools
+## Windows
 
-Produces a CLI `.pkg` and an IDE `.pkg` containing both component packages with
-stable identifiers. Payloads live under `/Library/SuessLabs/Zero`. A Finder launcher
-is installed at `/Applications/Zero IDE.app`; the real executable and its DLLs
-remain under `Zero/ide`. `/usr/local/bin/zero` links to the compiler. Installation
-locations are fixed. Apple packages do not provide an uninstaller; package receipts
-are not a dependency manager. Keep the CLI when removing the IDE.
+NSIS produces `Zero.Cli-<version>-win-x64-Setup.exe`.
+The default installation root is `C:\Program Files\SuessLabs\Zero`.
+Setup offers an optional system PATH entry for the compiler.
+Its update checker reads compiler releases from `SuessLabs/ZeroCompiler`.
 
-These are unsigned development packages. Public distribution still needs platform
-testing and, where applicable, signing/notarization. Updates remain user initiated:
-use the Windows setup check, run a newer installer, or use the package manager.
+The installer retains checks for an existing standalone IDE sharing the installation root.
+It blocks relocating the compiler away from that root or uninstalling its required CLI while the IDE is installed.
+The uninstall manifest removes packaged compiler files and preserves files created by the user.
+
+## Linux
+
+nFPM produces `zero-cli-<version>-<runtime>.deb` and `.rpm`.
+Files install under `/opt/suesslabs/zero`, with `/usr/bin/zero` pointing to the compiler.
+The packages declare the native CLI's C/C++ runtime and zlib dependencies.
+
+## macOS
+
+Apple's `pkgbuild` produces `Zero.Cli-<version>.pkg`.
+It installs under `/Library/SuessLabs/Zero` and creates `/usr/local/bin/zero`.
+The package contains the command-line compiler, headers, samples, and documentation.
+
+## Automated checks
+
+```powershell
+./installer/tests/test-update-check.ps1
+./installer/tests/test-packaging.ps1
+```
+
+The packaging checks verify Linux and macOS package descriptions with simulated packaging tools.
+Generate native installers on their respective host platforms to validate the actual packaging toolchain.

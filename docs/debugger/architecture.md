@@ -4,6 +4,9 @@
 
 ## Components
 
+The UI components in this table are maintained in the separate
+[Zero.Ide repository](https://github.com/SuessLabs/Zero.Ide).
+
 | Component | Responsibility |
 | --- | --- |
 | `Zero` compiler | Emit executable bytes and instruction-to-source metadata. |

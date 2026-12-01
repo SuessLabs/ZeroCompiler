@@ -34,12 +34,10 @@ $props = @'
   </PropertyGroup>
 </Project>
 '@
-$ideProps = $props.Replace('0.0.2.10', '0.1.7.20').Replace('alpha1', 'beta2')
 $centralProps = @'
 <Project>
   <PropertyGroup>
     <CompilerVersion Condition="'$(CompilerVersion)' == ''">0.0.2.10</CompilerVersion>
-    <IdeVersion Condition="'$(IdeVersion)' == ''">0.1.7.20</IdeVersion>
     <DebuggerVersion Condition="'$(DebuggerVersion)' == ''">0.2.0.3</DebuggerVersion>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">preview</VersionSuffix>
   </PropertyGroup>
@@ -78,7 +76,6 @@ Invoke-Test 'Props edits preserve formatting and clear the suffix only for maste
 
 Invoke-Test 'Central properties can be read and edited independently' {
   Assert-Equal (Get-PropsVersion $centralProps 'CompilerVersion') '0.0.2.10'
-  Assert-Equal (Get-PropsVersion $centralProps 'IdeVersion') '0.1.7.20'
   Assert-Equal (Get-PropsVersion $centralProps 'DebuggerVersion') '0.2.0.3'
   $updated = Set-PropsVersion $centralProps '0.2.0.4' 'develop' 'DebuggerVersion'
   Assert-Equal $updated ($centralProps.Replace('0.2.0.3', '0.2.0.4'))
@@ -150,14 +147,10 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $null = Get-TestGit $seed @('add', '.')
     $null = Get-TestGit $seed @('commit', '-m', 'Initial version')
     $null = Get-TestGit $seed @('tag', 'v0.0.2.9')
-    $null = New-Item -ItemType Directory -Path (Join-Path $seed 'source/Zero.Ide')
-    [System.IO.File]::WriteAllText((Join-Path $seed 'source/Zero.Ide/Version.props'), $ideProps)
-    $null = Get-TestGit $seed @('add', '.')
-    $null = Get-TestGit $seed @('commit', '-m', 'Independent editor version')
-    # Retain a legacy IDE release so baseline reads exercise the old file location.
+    # Retain compiler tags from before the central compiler/debugger properties file.
     $null = Get-TestGit $seed @('tag', 'v0.0.2.10')
     [System.IO.File]::WriteAllText((Join-Path $seed 'source/Version.props'), $centralProps)
-    $null = Get-TestGit $seed @('rm', 'source/Zero.Ide/Version.props', 'source/Directory.Build.props')
+    $null = Get-TestGit $seed @('rm', 'source/Directory.Build.props')
     $null = Get-TestGit $seed @('add', '.')
     $null = Get-TestGit $seed @('commit', '-m', 'Centralize product versions')
     $null = Get-TestGit $seed @('branch', 'develop')
@@ -169,23 +162,19 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $runs = @(for ($i = 0; $i -lt 4; $i++) { Start-VersionProcess $runners[$i] 'develop' ($i + 1) })
     $results = @($runs | ForEach-Object { Receive-VersionProcess $_ })
     Assert-Equal (($results.version | Sort-Object) -join ',') '0.0.2.11,0.0.2.12,0.0.2.13,0.0.2.14'
-    Assert-Equal (($results.ideVersion | Sort-Object) -join ',') '0.1.7.21,0.1.7.22,0.1.7.23,0.1.7.24'
     Assert-Equal (($results.debuggerVersion | Sort-Object) -join ',') '0.2.0.4,0.2.0.5,0.2.0.6,0.2.0.7'
     $rerun = Update-ZeroVersion -Branch develop -PullRequest 1 -Directory $runners[0]
     Assert-Equal $rerun.reused $true
-    Assert-Equal $rerun.ideVersion ($results | Where-Object commit -EQ $rerun.commit).ideVersion
     Assert-Equal $rerun.debuggerVersion ($results | Where-Object commit -EQ $rerun.commit).debuggerVersion
     Assert-Equal (Get-TestGit $runners[0] @('rev-parse', 'HEAD')) $rerun.commit
     Assert-Equal (Get-TestGit $runners[0] @('tag', '--list')) "v0.0.2.10`nv0.0.2.9"
     $developProps = Get-TestGit $runners[0] @('show', 'origin/develop:source/Version.props')
     Assert-Equal (Get-PropsVersion $developProps 'CompilerVersion') '0.0.2.14'
-    Assert-Equal (Get-PropsVersion $developProps 'IdeVersion') '0.1.7.24'
     Assert-Equal (Get-PropsVersion $developProps 'DebuggerVersion') '0.2.0.7'
 
     $masterRunner = New-TestClone 'master-runner' 'master'
     $release = Update-ZeroVersion -Branch master -PullRequest 5 -Directory $masterRunner
     Assert-Equal $release.version '0.0.3.0'
-    Assert-Equal $release.ideVersion '0.1.8.0'
     Assert-Equal $release.debuggerVersion '0.2.1.0'
     Assert-Equal (Get-TestGit $root @('--git-dir', $remote, 'rev-parse', "$($release.tag)^{commit}")) $release.commit
     Assert-Equal (Get-TestGit $root @('--git-dir', $remote, 'rev-parse', 'master')) $release.commit
@@ -196,18 +185,15 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $masterRuns = @(for ($i = 0; $i -lt 2; $i++) { Start-VersionProcess $masterRunners[$i] 'master' ($i + 6) })
     $masterResults = @($masterRuns | ForEach-Object { Receive-VersionProcess $_ })
     Assert-Equal (($masterResults.version | Sort-Object) -join ',') '0.0.4.0,0.0.5.0'
-    Assert-Equal (($masterResults.ideVersion | Sort-Object) -join ',') '0.1.10.0,0.1.9.0'
     Assert-Equal (($masterResults.debuggerVersion | Sort-Object) -join ',') '0.2.2.0,0.2.3.0'
     $releaseRerun = Update-ZeroVersion -Branch master -PullRequest 5 -Directory $masterRunner
     Assert-Equal $releaseRerun.reused $true
     Assert-Equal $releaseRerun.commit $release.commit
-    Assert-Equal $releaseRerun.ideVersion $release.ideVersion
     Assert-Equal $releaseRerun.debuggerVersion $release.debuggerVersion
     Assert-Equal (Get-TestGit $masterRunner @('rev-parse', 'HEAD')) $release.commit
 
     $afterRelease = Update-ZeroVersion -Branch develop -PullRequest 8 -Directory $runners[0]
     Assert-Equal $afterRelease.version '0.0.5.1'
-    Assert-Equal $afterRelease.ideVersion '0.1.10.1'
     Assert-Equal $afterRelease.debuggerVersion '0.2.3.1'
     $null = Get-TestGit $seed @('fetch', 'origin', 'develop')
     $null = Get-TestGit $seed @('switch', '--detach', 'origin/develop')
@@ -218,7 +204,6 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $null = Get-TestGit $seed @('push', 'origin', 'HEAD:develop')
     $afterStaleMerge = Update-ZeroVersion -Branch develop -PullRequest 9 -Directory $runners[0]
     Assert-Equal $afterStaleMerge.version '0.0.5.2'
-    Assert-Equal $afterStaleMerge.ideVersion '0.1.10.2'
     Assert-Equal $afterStaleMerge.debuggerVersion '0.2.3.2'
     Assert-Equal ([System.IO.File]::ReadAllText((Join-Path $runners[0] 'merged-feature.txt'))) 'Keep this feature'
     [System.IO.File]::WriteAllText((Join-Path $runners[0] 'untracked.txt'), 'Preserve user changes')

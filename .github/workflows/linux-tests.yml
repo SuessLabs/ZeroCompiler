@@ -28,8 +28,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git submodule update --init --recursive
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install .NET 10 SDK
         run: |
@@ -49,8 +47,11 @@ jobs:
       - name: Test debugger
         run: dotnet test source/Zero.Dbg.Tests/Zero.Dbg.Tests.csproj --configuration Release --disable-build-servers --maxcpucount:1 --blame-hang-timeout 2m --logger "console;verbosity=normal" --logger trx --results-directory output/test-results
 
-      - name: Test IDE and headless UI
-        run: dotnet test source/Zero.Ide.Tests/Zero.Ide.Tests.csproj --configuration Release --disable-build-servers --maxcpucount:1 --blame-hang-timeout 2m --logger "console;verbosity=normal" --logger trx --results-directory output/test-results
+      - name: Test compiler versioning and packaging scripts
+        run: |
+          ./.github/scripts/test-version.ps1
+          ./installer/tests/test-update-check.ps1
+          ./installer/tests/test-packaging.ps1
 
       - name: Validate all samples
         run: ./validate-samples.ps1

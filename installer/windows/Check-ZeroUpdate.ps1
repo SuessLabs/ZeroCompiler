@@ -1,7 +1,7 @@
 # Compatible with the Windows PowerShell 5.1 shipped with Windows.
 [CmdletBinding()]
 param(
-  [ValidateSet('Cli', 'Ide')][string]$Product,
+  [ValidateSet('Cli')][string]$Product = 'Cli',
   [string]$CurrentVersion,
   [string]$ResultPath
 )
@@ -20,7 +20,7 @@ function ConvertTo-ZeroUpdateVersion([string]$Value)
 function Get-ZeroInstallerUpdate($Release, [string]$Product, [string]$CurrentVersion)
 {
   $current = ConvertTo-ZeroUpdateVersion $CurrentVersion
-  if ($Product -notin @('Cli', 'Ide')) {
+  if ($Product -ne 'Cli') {
     throw 'Unknown installer product.' }
 
   if ($Release.draft -ne $false -or $Release.prerelease -ne $false)
@@ -28,8 +28,7 @@ function Get-ZeroInstallerUpdate($Release, [string]$Product, [string]$CurrentVer
     return [pscustomobject]@{ Status = 'Missing'; LatestVersion = '' }
   }
 
-  $assetProduct = if ($Product -eq 'Cli') { 'Cli' } else { 'IDE' }
-  $pattern = '^Zero\.' + $assetProduct + '-(\d+\.\d+\.\d+(?:\.\d+)?)-win-x64-Setup\.exe$'
+  $pattern = '^Zero\.Cli-(\d+\.\d+\.\d+(?:\.\d+)?)-win-x64-Setup\.exe$'
   $candidates = @(
     foreach ($asset in $Release.assets)
     {

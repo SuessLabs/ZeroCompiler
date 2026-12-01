@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 $script:VersionPath = 'source/Version.props'
 
 function Get-VersionPattern {
-  param([ValidateSet('VersionPrefix', 'CompilerVersion', 'IdeVersion', 'DebuggerVersion')][string]$Property)
+  param([ValidateSet('VersionPrefix', 'CompilerVersion', 'DebuggerVersion')][string]$Property)
   return [regex]"(<$Property\b[^>]*>)([^<]*)(</$Property>)"
 }
 
@@ -27,7 +27,7 @@ function ConvertTo-VersionParts {
 function Get-PropsVersion {
   param(
     [Parameter(Mandatory)][AllowEmptyString()][string]$Contents,
-    [ValidateSet('VersionPrefix', 'CompilerVersion', 'IdeVersion', 'DebuggerVersion')][string]$Property = 'VersionPrefix'
+    [ValidateSet('VersionPrefix', 'CompilerVersion', 'DebuggerVersion')][string]$Property = 'VersionPrefix'
   )
 
   $prefixes = (Get-VersionPattern $Property).Matches($Contents)
@@ -72,7 +72,7 @@ function Set-PropsVersion {
     [Parameter(Mandatory)][string]$Contents,
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][ValidateSet('develop', 'master')][string]$Branch,
-    [ValidateSet('VersionPrefix', 'CompilerVersion', 'IdeVersion', 'DebuggerVersion')][string]$Property = 'VersionPrefix'
+    [ValidateSet('VersionPrefix', 'CompilerVersion', 'DebuggerVersion')][string]$Property = 'VersionPrefix'
   )
 
   $null = Get-PropsVersion $Contents $Property
@@ -88,7 +88,7 @@ function Set-PropsVersion {
   return $updated
 }
 
-# Release history predates the central file. Missing IDE/debugger metadata is optional.
+# Release history predates the central file. Missing debugger metadata is optional.
 function Get-HistoricalVersion {
   param([string]$Directory, [string]$Commit, [string]$Property)
 
@@ -99,7 +99,6 @@ function Get-HistoricalVersion {
   $legacyPath = switch ($Property)
   {
     'CompilerVersion' { 'source/Directory.Build.props' }
-    'IdeVersion' { 'source/Zero.Ide/Version.props' }
     default { return $null }
   }
 
@@ -170,19 +169,17 @@ function Update-ZeroVersion {
     $previous = Get-GitText @('log', $remoteRef, '--format=%H', '--max-count=1', "--grep=^${marker}$")
     if ($previous) {
       $version = Get-HistoricalVersion $Directory $previous 'CompilerVersion'
-      $ideVersion = Get-HistoricalVersion $Directory $previous 'IdeVersion'
       $debuggerVersion = Get-HistoricalVersion $Directory $previous 'DebuggerVersion'
       if ($Branch -eq 'master' -and
         (Get-GitText @('rev-parse', "refs/tags/v${version}^{commit}")) -ne $previous) {
         throw "Release tag v$version does not point to the version commit."
       }
       $null = Get-GitText @('switch', '--detach', $previous)
-      return [pscustomobject]@{ version = $version; ideVersion = $ideVersion; debuggerVersion = $debuggerVersion; tag = "v$version"; commit = $previous; reused = $true }
+      return [pscustomobject]@{ version = $version; debuggerVersion = $debuggerVersion; tag = "v$version"; commit = $previous; reused = $true }
     }
 
     $null = Get-GitText @('switch', '--detach', $remoteRef)
     $contents = [System.IO.File]::ReadAllText($propsPath)
-    [string[]]$ideBaselines = @()
     [string[]]$debuggerBaselines = @()
     [string[]]$baselines = @(
       (Get-GitText @('tag', '--list', 'v*')).Split("`n") |
@@ -191,8 +188,6 @@ function Update-ZeroVersion {
     )
     # Compiler tags retain their meaning; other products use their own release metadata.
     foreach ($baseline in $baselines) {
-      $taggedIde = Get-HistoricalVersion $Directory "v$baseline" 'IdeVersion'
-      if ($taggedIde) { $ideBaselines += $taggedIde }
       $taggedDebugger = Get-HistoricalVersion $Directory "v$baseline" 'DebuggerVersion'
       if ($taggedDebugger) { $debuggerBaselines += $taggedDebugger }
     }
@@ -201,20 +196,16 @@ function Update-ZeroVersion {
       "--grep=^Zero-Version-PR: ${Branch}#[0-9][0-9]*$")
     if ($lastBump) {
       $baselines += Get-HistoricalVersion $Directory $lastBump 'CompilerVersion'
-      $previousIde = Get-HistoricalVersion $Directory $lastBump 'IdeVersion'
-      if ($previousIde) { $ideBaselines += $previousIde }
       $previousDebugger = Get-HistoricalVersion $Directory $lastBump 'DebuggerVersion'
       if ($previousDebugger) { $debuggerBaselines += $previousDebugger }
     }
     $version = Get-NextVersion -Current (Get-PropsVersion $contents 'CompilerVersion') -Branch $Branch -Baselines $baselines
-    $ideVersion = Get-NextVersion -Current (Get-PropsVersion $contents 'IdeVersion') -Branch $Branch -Baselines $ideBaselines
     $debuggerVersion = Get-NextVersion -Current (Get-PropsVersion $contents 'DebuggerVersion') -Branch $Branch -Baselines $debuggerBaselines
     $contents = Set-PropsVersion -Contents $contents -Version $version -Branch $Branch -Property CompilerVersion
-    $contents = Set-PropsVersion -Contents $contents -Version $ideVersion -Branch $Branch -Property IdeVersion
     $contents = Set-PropsVersion -Contents $contents -Version $debuggerVersion -Branch $Branch -Property DebuggerVersion
     [System.IO.File]::WriteAllText($propsPath, $contents)
     $null = Get-GitText @('add', '--', $script:VersionPath)
-    $null = Get-GitText @('commit', '-m', "chore: bump compiler to v$version, IDE to v$ideVersion and debugger to v$debuggerVersion", '-m', $marker)
+    $null = Get-GitText @('commit', '-m', "chore: bump compiler to v$version and debugger to v$debuggerVersion", '-m', $marker)
     $commit = Get-GitText @('rev-parse', 'HEAD')
     $tag = "v$version"
     $refspecs = @("HEAD:refs/heads/$Branch")
@@ -225,7 +216,7 @@ function Update-ZeroVersion {
     }
     $push = Invoke-VersionGit -Directory $Directory -Arguments (@('push', '--atomic', 'origin') + $refspecs) -AllowFailure
     if ($push.ExitCode -eq 0) {
-      return [pscustomobject]@{ version = $version; ideVersion = $ideVersion; debuggerVersion = $debuggerVersion; tag = $tag; commit = $commit; reused = $false }
+      return [pscustomobject]@{ version = $version; debuggerVersion = $debuggerVersion; tag = $tag; commit = $commit; reused = $false }
     }
     if ($Branch -eq 'master') { $null = Get-GitText @('tag', '-d', $tag) }
     if ($attempt -eq 11) { throw "Unable to push version after 12 attempts: $($push.Error)" }

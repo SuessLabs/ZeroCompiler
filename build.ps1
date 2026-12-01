@@ -14,9 +14,6 @@ param (
   [string]$CompilerVersion,
 
   [ValidateNotNullOrEmpty()]
-  [string]$IdeVersion,
-
-  [ValidateNotNullOrEmpty()]
   [string]$DebuggerVersion
 )
 
@@ -27,10 +24,6 @@ $versionArguments = @()
 
 if ($PSBoundParameters.ContainsKey('CompilerVersion')) {
   $versionArguments += "-p:CompilerVersion=$CompilerVersion"
-}
-
-if ($PSBoundParameters.ContainsKey('IdeVersion')) {
-  $versionArguments += "-p:IdeVersion=$IdeVersion"
 }
 
 if ($PSBoundParameters.ContainsKey('DebuggerVersion')) {
