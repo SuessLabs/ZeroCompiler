@@ -3,19 +3,6 @@
     <Project Path="Zero.Dbg.WinPe/Zero.Dbg.WinPe.csproj" />
     <Project Path="Zero.Dbg/Zero.Dbg.csproj" />
   </Folder>
-  <Folder Name="/IDE/">
-    <Project Path="Zero.Ide.Addins/Zero.Ide.Addins.csproj" />
-    <Project Path="Zero.Ide.Extensibility/Zero.Ide.Extensibility.csproj" />
-  </Folder>
-  <Folder Name="/IDE/Addins/">
-    <Project Path="Addins/Zero.Ide.Addins.Sample/Zero.Ide.Addins.Sample.csproj" />
-    <Project Path="Addins/Zero.Ide.Addins.Git/Zero.Ide.Addins.Git.csproj" />
-    <Project Path="Addins/Zero.Ide.Addins.ZeroCompiler/Zero.Ide.Addins.ZeroCompiler.csproj" />
-  </Folder>
-  <Folder Name="/IDE/Lite.Addins/">
-    <Project Path="../libs/Lite.Addins/Lite.Addins.CecilReflector/Lite.Addins.CecilReflector.csproj" Id="42d1ce65-a14b-4218-b787-58ad7aa68513" />
-    <Project Path="../libs/Lite.Addins/Lite.Addins/Lite.Addins.csproj" />
-  </Folder>
   <Folder Name="/Installer/">
     <File Path="../installer/build-installers.ps1" />
     <File Path="../installer/README.md" />
@@ -30,7 +17,6 @@
     <File Path="../installer/windows/Check-ZeroUpdate.ps1" />
     <File Path="../installer/windows/cli.nsi" />
     <File Path="../installer/windows/common.nsh" />
-    <File Path="../installer/windows/ide.nsi" />
     <File Path="../installer/windows/Set-ZeroPath.ps1" />
     <File Path="../installer/windows/update-check.nsh" />
   </Folder>
@@ -47,10 +33,8 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Zero.Dbg.Tests/Zero.Dbg.Tests.csproj" />
-    <Project Path="Zero.Ide.Tests/Zero.Ide.Tests.csproj" />
     <Project Path="Zero.Tests/Zero.Tests.csproj" />
   </Folder>
   <Project Path="Zero.Cli/Zero.Cli.csproj" />
-  <Project Path="Zero.Ide/Zero.Ide.csproj" Id="bc9c27ed-aefd-4df3-8d89-f96d2f8ce58c" />
   <Project Path="Zero/Zero.csproj" />
 </Solution>

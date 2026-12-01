@@ -18,10 +18,9 @@ placeholders for Zero/Zero.CLI, Zero.IDE, and Zero.DBG.
 ## Zero Language Suite
 
 * **Zero** - _Zero Assembly and command line compiler tooling (Zero.Cli)_
-* **Zero.Ide** - _Integrated Development Environment with debugger support_
+* **Zero.Ide** - _IDE maintained in its [separate repository](https://github.com/SuessLabs/Zero.Ide)_
 * **Zero.Dbg** - _Debugger_
 
-![ZIDE](docs/images/Zero.IDE-Sample-1.png)
 
 ## History
 
@@ -58,8 +57,8 @@ Yes, the heart language and engine are being rewritten for a more modern approac
 
 ## Project layout
 
-The solution keeps the compiler library, command-line application, and tests in
-three projects. The library groups existing implementation files by responsibility:
+The solution contains the compiler library, command-line application, debugger
+libraries, and their tests. The compiler groups implementation files by responsibility:
 
 ```text
 source/
@@ -78,6 +77,9 @@ source/
     Zero.cs         Public compiler entry point
   Zero.Cli/         Arguments, console output, and program execution
   Zero.Tests/       Compiler and CLI tests
+  Zero.Dbg/         Shared debugger contracts and source maps
+  Zero.Dbg.WinPe/   Windows process debugger
+  Zero.Dbg.Tests/   Debugger tests and Native AOT smoke host
 ```
 
 Public namespaces remain unchanged for compatibility. This is an organizational

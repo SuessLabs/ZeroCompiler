@@ -5,7 +5,6 @@ param(
   [string]$Runtime = 'win-x64',
   [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
   [string]$CompilerVersion,
-  [string]$IdeVersion,
   [string]$DebuggerVersion,
   [string]$MakeNsis,
   [string]$Nfpm,
@@ -25,12 +24,10 @@ $stagingDirectory = Join-Path $repo "output/installers/$Runtime"
 # Fresh staging avoids shipping files left over from a different runtime or version.
 $work = Join-Path $stagingDirectory ([guid]::NewGuid().ToString('N'))
 $cli = Join-Path $work 'cli'
-$ide = Join-Path $work 'ide'
 
 $versions = @()
 
 if ($CompilerVersion) { $versions += "-p:CompilerVersion=$CompilerVersion" }
-if ($IdeVersion) { $versions += "-p:IdeVersion=$IdeVersion" }
 if ($DebuggerVersion) { $versions += "-p:DebuggerVersion=$DebuggerVersion" }
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments)
@@ -63,13 +60,13 @@ function Copy-Content([string]$Folder, [string]$Target)
 }
 
 $CompilerVersion = Read-Version 'Zero.Cli'
-$IdeVersion = Read-Version 'Zero.Ide'
+$DebuggerVersion = Read-Version 'Zero.Dbg'
 
 # Numeric Windows versions are also used for safe upgrade comparisons.
-foreach ($version in @($CompilerVersion, $IdeVersion))
+foreach ($version in @($CompilerVersion, $DebuggerVersion))
 {
   if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
-    throw 'Installer versions must have three or four numeric components. Pass stable CompilerVersion and IdeVersion values.'
+    throw 'Installer versions must have three or four numeric components. Pass stable CompilerVersion and DebuggerVersion values.'
   }
 }
 
@@ -106,7 +103,7 @@ else
     '-r', $Runtime, '--self-contained', 'true', '-o', $rawCli, '--disable-build-servers', '--maxcpucount:1', "-p:OptimizationPreference=$OptimizationPreference") + $versions)
 }
 
-New-Item -ItemType Directory -Path "$cli/bin", "$cli/docs", "$ide/ide" -Force | Out-Null
+New-Item -ItemType Directory -Path "$cli/bin", "$cli/docs" -Force | Out-Null
 
 $extension = if ($windows) { '.exe' } else { '' }
 Copy-Item -LiteralPath "$rawCli/zero$extension" -Destination "$cli/bin/zero$extension"
@@ -121,15 +118,12 @@ Copy-Content (Join-Path $repo 'docs') "$cli/docs/compiler"
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination "$cli/docs/LICENSE.txt"
 Copy-Item -LiteralPath (Join-Path $repo 'readme.md') -Destination "$cli/docs/readme.md"
 
-Invoke-Checked 'dotnet' (@('publish', (Join-Path $repo 'source/Zero.Ide/Zero.Ide.csproj'), '-c', $Configuration,
-  '-r', $Runtime, '--self-contained', 'true', '-o', "$ide/ide", '--disable-build-servers', '--maxcpucount:1') + $versions)
-
 if ($windows)
 {
   Copy-Item "$PSScriptRoot/windows/Set-ZeroPath.ps1" "$cli/bin/Set-ZeroPath.ps1"
 }
 
-@{ Runtime = $Runtime; CompilerVersion = $CompilerVersion; IdeVersion = $IdeVersion; Cli = $cli; Ide = $ide } |
+@{ Runtime = $Runtime; CompilerVersion = $CompilerVersion; DebuggerVersion = $DebuggerVersion; Cli = $cli } |
   ConvertTo-Json | Set-Content "$stagingDirectory/staging.json" -Encoding utf8
 
 if ($StageOnly)
@@ -139,45 +133,37 @@ if ($StageOnly)
 
 if ($windows)
 {
-  # Uninstall only packaged files. Preserve user-created files and the other product.
-  foreach ($component in @('cli', 'ide'))
-  {
-    $payload = if ($component -eq 'cli') { $cli } else { $ide }
-
-    $commands = @(Get-ChildItem $payload -File -Recurse | ForEach-Object {
-      $relative = [IO.Path]::GetRelativePath($payload, $_.FullName).Replace('/', '\').Replace('$', '$$')
-      'Delete "$INSTDIR\' + $relative + '"'
-    })
-
-    $commands += @(Get-ChildItem $payload -Directory -Recurse | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
-      'RMDir "$INSTDIR\' + [IO.Path]::GetRelativePath($payload, $_.FullName).Replace('/', '\').Replace('$', '$$') + '"'
-    })
-
-    $commands | Set-Content "$work/uninstall-$component.nsh" -Encoding utf8
-  }
-
+  # Generate an uninstall manifest for this CLI payload only.
+  $commands = @(Get-ChildItem $cli -File -Recurse | ForEach-Object {
+    $relative = [IO.Path]::GetRelativePath($cli, $_.FullName).Replace('/', '\').Replace('$', '$$')
+    'Delete "$INSTDIR\' + $relative + '"'
+  })
+  $commands += @(Get-ChildItem $cli -Directory -Recurse | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
+    'RMDir "$INSTDIR\' + [IO.Path]::GetRelativePath($cli, $_.FullName).Replace('/', '\').Replace('$', '$$') + '"'
+  })
+  $commands | Set-Content "$work/uninstall-cli.nsh" -Encoding utf8
   $cliSetup = Join-Path $destination "Zero.Cli-$CompilerVersion-$Runtime-Setup.exe"
-  $ideSetup = Join-Path $destination "Zero.IDE-$IdeVersion-$Runtime-Setup.exe"
-
-  $common = @('/V3', "/DCLI_VERSION=$CompilerVersion", "/DIDE_VERSION=$IdeVersion", "/DSTAGE=$work")
-
-  Invoke-Checked $MakeNsis ($common + @("/DOUTPUT=$cliSetup", "$PSScriptRoot/windows/cli.nsi"))
-  Invoke-Checked $MakeNsis ($common + @("/DCLI_SETUP=$cliSetup", "/DOUTPUT=$ideSetup", "$PSScriptRoot/windows/ide.nsi"))
-
+  Invoke-Checked $MakeNsis @('/V3', "/DCLI_VERSION=$CompilerVersion", "/DSTAGE=$work",
+    "/DOUTPUT=$cliSetup", "$PSScriptRoot/windows/cli.nsi")
+  $installerPaths = @($cliSetup)
 }
 elseif ($IsLinux)
 {
-  & "$PSScriptRoot/linux/package.ps1" -Cli $cli -Ide $ide -CompilerVersion $CompilerVersion -IdeVersion $IdeVersion -Runtime $Runtime -Destination $destination -Nfpm $Nfpm
+  & "$PSScriptRoot/linux/package.ps1" -Cli $cli -CompilerVersion $CompilerVersion -Runtime $Runtime -Destination $destination -Nfpm $Nfpm
+  $installerPaths = @('deb', 'rpm') | ForEach-Object {
+    Join-Path $destination "zero-cli-$CompilerVersion-$Runtime.$_"
+  }
 }
 else
 {
   # MacOS
-  & "$PSScriptRoot/macos/package.ps1" -Cli $cli -Ide $ide -CompilerVersion $CompilerVersion -IdeVersion $IdeVersion -Destination $destination
+  & "$PSScriptRoot/macos/package.ps1" -Cli $cli -CompilerVersion $CompilerVersion -Destination $destination
+  $installerPaths = @(Join-Path $destination "Zero.Cli-$CompilerVersion.pkg")
 }
 
-Get-ChildItem $destination -File | Where-Object Name -Match '^(Zero\.(Cli|IDE)-.*-Setup\.exe|Zero\.(Cli|IDE)-.*\.pkg|zero-(cli|ide)-.*\.(deb|rpm))$' | ForEach-Object {
-  $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-  "$hash  $($_.Name)"
+$installerPaths | ForEach-Object {
+  $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
+  "$hash  $([IO.Path]::GetFileName($_))"
 } | Set-Content "$destination/SHA256SUMS" -Encoding utf8
 
 Write-Output "Installers: $destination"
