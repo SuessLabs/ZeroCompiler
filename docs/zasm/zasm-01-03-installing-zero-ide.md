@@ -11,6 +11,8 @@ Section 1 — Intro · Chapter 1.3
 
 Use a Windows x64 computer for the main learning path and native debugger.
 The IDE and compiler have independent versions; retain a compatible pair.
+See the [Zero IDE installation guide](https://suesslabs.github.io/Zero.Ide/ide/#install-on-windows)
+for setup and portable installation.
 
 1. Open the [Zero.Ide releases](https://github.com/SuessLabs/Zero.Ide/releases).
 2. If the release provides a Windows x64 **Zero.IDE setup** asset, download and

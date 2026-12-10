@@ -11,16 +11,15 @@ and STM32 remain future work. See [Linux x86-64 support](docs/linux64.md).
 
 ## Documentation
 
-Read the [Zero Assembly Programmers Guide](docs/zasm/index.md), or browse the
-[documentation library](docs/index.md#documentation-library) for companion book
-placeholders for Zero/Zero.CLI, Zero.IDE, and Zero.DBG.
+* [Zero Assembly Programmers Guide](docs/zasm/index.md)
+  * Browse the [documentation library](docs/index.md#documentation-library) _for the compiler and debugger guides._
+* [Zero IDE documentation](https://suesslabs.github.io/Zero.Ide/) - _installation, building, and debugging in the IDE._
 
-## Zero Language Suite
+## Zero Suite
 
-* **Zero** - _Zero Assembly and command line compiler tooling (Zero.Cli)_
-* **Zero.Ide** - _IDE maintained in its [separate repository](https://github.com/SuessLabs/Zero.Ide)_
+* **Zero** - _Zero programming language, assembler and command line compiler tooling (Zero.Cli)_
+* [**Zero.Ide**](https://github.com/SuessLabs/Zero.Ide) - _Integrated Development Environment_
 * **Zero.Dbg** - _Debugger_
-
 
 ## History
 
