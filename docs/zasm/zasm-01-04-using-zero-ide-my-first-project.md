@@ -11,6 +11,8 @@ Section 1 — Intro · Chapter 1.4
 
 A project in these lessons is a folder containing a main `.zasm` file and optional
 headers. A dedicated Zero project-file format is future work.
+The [Zero IDE user guide](https://suesslabs.github.io/Zero.Ide/ide/#create-your-first-project)
+also covers the IDE's build and debug controls.
 
 1. Create a writable folder named `HelloZero`.
 2. Choose **File > Open Folder...** in Zero.IDE and select it.

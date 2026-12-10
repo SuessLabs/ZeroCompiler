@@ -32,7 +32,7 @@ compiler/debugger usage, architecture, and mnemonic/ASCII appendices.
 | --- | --- |
 | [Zero Assembly Programmers Guide](zasm/index.md) | Main learning guide |
 | [Zero and Zero.CLI Guide](zero/index.md) | Companion book placeholder |
-| [Zero.IDE User Guide](https://github.com/SuessLabs/Zero.Ide/blob/master/docs/ide/index.md) | Maintained in Zero.Ide |
+| [Zero IDE User Guide](https://suesslabs.github.io/Zero.Ide/ide/) | Installation, first project, and debugging |
 | [Zero.DBG User Guide](dbg/index.md) | Companion book placeholder; existing debugger docs retained |
 
 ## About
@@ -47,7 +47,7 @@ and STM32 remain future work. See [Linux x86-64 support](linux64.md).
 ## Zero Language Suite
 
 * **Zero** - _Zero Assembly and command line compiler tooling (Zero.Cli)_
-* **Zero.Ide** - _IDE maintained in its [separate repository](https://github.com/SuessLabs/Zero.Ide)_
+* **Zero.Ide** - _Integrated development environment with [its own documentation](https://suesslabs.github.io/Zero.Ide/)_
 * **Zero.Dbg** - _Debugger_
 
 
