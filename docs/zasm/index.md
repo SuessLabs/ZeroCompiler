@@ -101,5 +101,5 @@ Use the book for learning and these pages for detailed lookup:
 ## Companion books
 
 - [Zero and Zero.CLI](../zero/index.md) — planned language and compiler guide.
-- [Zero.IDE](../ide/index.md) — planned IDE user guide.
+- [Zero.IDE](https://github.com/SuessLabs/Zero.Ide/blob/master/docs/ide/index.md) — IDE repository and user guide.
 - [Zero.DBG](../dbg/index.md) — planned debugger user guide; existing technical docs remain available.

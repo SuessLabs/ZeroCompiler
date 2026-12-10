@@ -5,7 +5,6 @@ param(
   [ValidateSet('win-x64', 'linux-x64', 'linux-arm64', 'osx-x64', 'osx-arm64')][string]$Runtime,
   [ValidateSet('Size', 'Speed')][string]$OptimizationPreference = 'Size',
   [ValidateNotNullOrEmpty()][Alias('Version')][string]$CompilerVersion,
-  [ValidateNotNullOrEmpty()][string]$IdeVersion,
   [ValidateNotNullOrEmpty()][string]$DebuggerVersion
 )
 
@@ -28,9 +27,6 @@ $buildArguments = @('-Configuration', $Configuration, '-Runtime', $Runtime, '-Op
 if ($CompilerVersion) {
   $buildArguments += @('-CompilerVersion', $CompilerVersion) }
 
-if ($IdeVersion) {
-  $buildArguments += @('-IdeVersion', $IdeVersion) }
-
 if ($DebuggerVersion) {
   $buildArguments += @('-DebuggerVersion', $DebuggerVersion) }
 
@@ -47,9 +43,6 @@ $packagingArguments = @{
 
 if ($CompilerVersion) {
   $packagingArguments.CompilerVersion = $CompilerVersion }
-
-if ($IdeVersion) {
-  $packagingArguments.IdeVersion = $IdeVersion }
 
 if ($DebuggerVersion) {
   $packagingArguments.DebuggerVersion = $DebuggerVersion }

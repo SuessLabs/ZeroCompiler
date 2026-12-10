@@ -10,11 +10,7 @@ SetCompressor /SOLID lzma
 !include "x64.nsh"
 !include "update-check.nsh"
 
-!if "${PRODUCT}" == "Cli"
-  !define PRODUCT_DIR "bin"
-!else
-  !define PRODUCT_DIR "ide"
-!endif
+!define PRODUCT_DIR "bin"
 
 InstallDir "$PROGRAMFILES64\SuessLabs\Zero"
 InstallDirRegKey HKLM "Software\SuessLabs\Zero\Cli" "InstallLocation"
@@ -45,9 +41,6 @@ Function .onInit
 
   Call ValidateRoot
 
-!ifndef CLI_INSTALLER
-  Call WaitForIdeExit
-!endif
   
   ReadRegStr $0 HKLM "Software\SuessLabs\Zero\${PRODUCT}" "DisplayVersion"
 

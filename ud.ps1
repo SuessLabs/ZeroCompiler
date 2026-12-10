@@ -99,7 +99,7 @@ elseif ($IsLinux)
 }
 elseif ($IsMacOS)
 {
-  foreach ($command in @('pkgbuild', 'productbuild', 'clang'))
+  foreach ($command in @('pkgbuild', 'clang'))
   {
     if (!(Get-Command $command -CommandType Application -ErrorAction SilentlyContinue))
     {

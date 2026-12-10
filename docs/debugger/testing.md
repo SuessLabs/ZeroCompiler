@@ -6,7 +6,6 @@
 
 ```powershell
 dotnet test source/Zero.Dbg.Tests/Zero.Dbg.Tests.csproj -c Release
-dotnet test source/Zero.Ide.Tests/Zero.Ide.Tests.csproj -c Release
 dotnet test source/Zero.Tests/Zero.Tests.csproj -c Release
 ```
 
@@ -31,6 +30,8 @@ thread; replacing that thread with arbitrary asynchronous continuations violates
 the Windows API ownership requirements.
 
 ## Manual IDE check
+
+Run these checks in the [standalone Zero.Ide checkout](https://github.com/SuessLabs/Zero.Ide).
 
 Use a saved Windows ZASM console program that calls `ExitProcess`:
 

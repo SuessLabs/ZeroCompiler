@@ -1,3 +1,0 @@
-[submodule "libs/DotNet.Addins"]
-	path = libs/Lite.Addins
-	url = https://github.com/SuessLabs/Lite.Addins.git
