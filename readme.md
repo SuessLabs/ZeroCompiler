@@ -9,6 +9,10 @@ that create Windows GUI controls) and static Linux x86-64 ELF64 executables usin
 syscalls. Shared-library ELF linking, DLL output, additional architectures, macOS,
 and STM32 remain future work. See [Linux x86-64 support](docs/linux64.md).
 
+## Download
+
+* [Zero IDE + Compiler](https://github.com/SuessLabs/Zero.Ide/releases/latest)
+
 ## Documentation
 
 * [Zero Assembly Programmers Guide](docs/zasm/index.md)
