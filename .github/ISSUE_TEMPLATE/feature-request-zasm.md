@@ -2,9 +2,10 @@
 name: Zero Assembly Feature Request
 about: Suggest an idea for this project
 title: "[Request] [ZASM] "
-labels: Compiler, enhancement, not-reviewed
+labels: Compiler, enhancement
 assignees: ''
 type: Feature
+
 ---
 
 ## Description
