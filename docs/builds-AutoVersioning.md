@@ -9,7 +9,7 @@ to a branch, does not increment the version.
 | Merged into | Version update | Example | Published output |
 | --- | --- | --- | --- |
 | `develop` | Increment Build | `0.0.2.10` → `0.0.2.11` | Version commit only |
-| `master` | Increment Revision and reset Build to 0 | `0.0.2.11` → `0.0.3.0` | Version commit, `v0.0.3.0` tag, and GitHub Release |
+| `master` | Increment Revision and Build | `0.0.2.11` → `0.0.3.12` | Version commit, `v0.0.3.12` tag, and GitHub Release |
 
 All product versions live in `source/Version.props`. The version commit updates
 two independent values together:
@@ -21,16 +21,17 @@ two independent values together:
 
 Both follow the branch rules above, using their own current version. For
 example, a merge into `develop` advances the compiler/CLI to `0.2.0.101` and the
-debugger to `0.2.0.4`. A merge into `master` advances their
-Revision components independently and resets their Build components to zero.
+debugger to `0.2.0.4`. A subsequent merge into `master` advances the compiler
+to `0.2.1.102` and the debugger to `0.2.1.5`.
 Tests and debugger backends inherit their product's version. Local Visual Studio
 builds, `dotnet build`, tests, and publishing do not increment versions.
 
-Master releases have no prerelease suffix. Major and
-Minor remain manual decisions. When a branch has
-an older Revision than an existing release tag with the same Major/Minor, the
-next bump starts from the newer release version. Previous version commits also
-prevent a merge of stale version metadata from moving that branch backward.
+Master releases have no prerelease suffix. Major and Minor remain manual
+decisions. Each product increments its highest known Build across versions.
+Revision follows the highest Revision within the current Major and Minor.
+The workflow checks the current properties, release tags and the branch's last
+version commit. Since develop builds are untagged, master also checks the
+latest develop version commit.
 The debugger baselines come from their own metadata in those commits,
 never from the compiler's tag number. Release history using the former version
 file locations, or predating independent product versions, is supported.
