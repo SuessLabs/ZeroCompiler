@@ -44,16 +44,16 @@ $centralProps = @'
 </Project>
 '@
 
-Invoke-Test 'Develop increments Build; master increments Revision and resets Build' {
+Invoke-Test 'Both branches increment Build and master also increments Revision' {
   Assert-Equal (Get-NextVersion '0.0.2.10' 'develop') '0.0.2.11'
-  Assert-Equal (Get-NextVersion '0.0.2.10' 'master') '0.0.3.0'
+  Assert-Equal (Get-NextVersion '0.0.2.10' 'master') '0.0.3.11'
 }
 
 Invoke-Test 'Stale branch versions catch up to tags and previous bumps' {
-  Assert-Equal (Get-NextVersion '0.0.2.10' 'develop' @('0.0.3.0')) '0.0.3.1'
-  Assert-Equal (Get-NextVersion '0.0.2.10' 'master' @('0.0.3.0')) '0.0.4.0'
+  Assert-Equal (Get-NextVersion '0.0.2.10' 'develop' @('0.0.3.0')) '0.0.3.11'
+  Assert-Equal (Get-NextVersion '0.0.2.10' 'master' @('0.0.3.0')) '0.0.4.11'
   Assert-Equal (Get-NextVersion '0.0.2.10' 'develop' @('0.0.2.12')) '0.0.2.13'
-  Assert-Equal (Get-NextVersion '0.1.0.0' 'develop' @('0.0.99.99')) '0.1.0.1'
+  Assert-Equal (Get-NextVersion '0.1.0.0' 'develop' @('0.0.99.99')) '0.1.0.100'
 }
 
 Invoke-Test 'Invalid versions, overflow, and unsupported branches fail' {
@@ -61,6 +61,7 @@ Invoke-Test 'Invalid versions, overflow, and unsupported branches fail' {
     Assert-Throws { ConvertTo-VersionParts $value }
   }
   Assert-Throws { Get-NextVersion '0.0.2.65534' 'develop' }
+  Assert-Throws { Get-NextVersion '0.0.2.65534' 'master' }
   Assert-Throws { Get-NextVersion '0.0.65534.1' 'master' }
   Assert-Throws { Get-NextVersion '0.0.2.10' 'feature/test' }
 }
@@ -174,8 +175,8 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
 
     $masterRunner = New-TestClone 'master-runner' 'master'
     $release = Update-ZeroVersion -Branch master -PullRequest 5 -Directory $masterRunner
-    Assert-Equal $release.version '0.0.3.0'
-    Assert-Equal $release.debuggerVersion '0.2.1.0'
+    Assert-Equal $release.version '0.0.3.15'
+    Assert-Equal $release.debuggerVersion '0.2.1.8'
     Assert-Equal (Get-TestGit $root @('--git-dir', $remote, 'rev-parse', "$($release.tag)^{commit}")) $release.commit
     Assert-Equal (Get-TestGit $root @('--git-dir', $remote, 'rev-parse', 'master')) $release.commit
     $masterProps = [System.IO.File]::ReadAllText((Join-Path $masterRunner 'source/Version.props'))
@@ -184,8 +185,8 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $masterRunners = @(6..7 | ForEach-Object { New-TestClone "master-$_" 'master' })
     $masterRuns = @(for ($i = 0; $i -lt 2; $i++) { Start-VersionProcess $masterRunners[$i] 'master' ($i + 6) })
     $masterResults = @($masterRuns | ForEach-Object { Receive-VersionProcess $_ })
-    Assert-Equal (($masterResults.version | Sort-Object) -join ',') '0.0.4.0,0.0.5.0'
-    Assert-Equal (($masterResults.debuggerVersion | Sort-Object) -join ',') '0.2.2.0,0.2.3.0'
+    Assert-Equal (($masterResults.version | Sort-Object) -join ',') '0.0.4.16,0.0.5.17'
+    Assert-Equal (($masterResults.debuggerVersion | Sort-Object) -join ',') '0.2.2.9,0.2.3.10'
     $releaseRerun = Update-ZeroVersion -Branch master -PullRequest 5 -Directory $masterRunner
     Assert-Equal $releaseRerun.reused $true
     Assert-Equal $releaseRerun.commit $release.commit
@@ -193,8 +194,8 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     Assert-Equal (Get-TestGit $masterRunner @('rev-parse', 'HEAD')) $release.commit
 
     $afterRelease = Update-ZeroVersion -Branch develop -PullRequest 8 -Directory $runners[0]
-    Assert-Equal $afterRelease.version '0.0.5.1'
-    Assert-Equal $afterRelease.debuggerVersion '0.2.3.1'
+    Assert-Equal $afterRelease.version '0.0.5.18'
+    Assert-Equal $afterRelease.debuggerVersion '0.2.3.11'
     $null = Get-TestGit $seed @('fetch', 'origin', 'develop')
     $null = Get-TestGit $seed @('switch', '--detach', 'origin/develop')
     [System.IO.File]::WriteAllText((Join-Path $seed 'source/Version.props'), $centralProps)
@@ -203,8 +204,8 @@ Invoke-Test 'Local Git: concurrent merges, retries, tags, stale metadata, and re
     $null = Get-TestGit $seed @('commit', '-m', 'Merge feature with stale version metadata')
     $null = Get-TestGit $seed @('push', 'origin', 'HEAD:develop')
     $afterStaleMerge = Update-ZeroVersion -Branch develop -PullRequest 9 -Directory $runners[0]
-    Assert-Equal $afterStaleMerge.version '0.0.5.2'
-    Assert-Equal $afterStaleMerge.debuggerVersion '0.2.3.2'
+    Assert-Equal $afterStaleMerge.version '0.0.5.19'
+    Assert-Equal $afterStaleMerge.debuggerVersion '0.2.3.12'
     Assert-Equal ([System.IO.File]::ReadAllText((Join-Path $runners[0] 'merged-feature.txt'))) 'Keep this feature'
     [System.IO.File]::WriteAllText((Join-Path $runners[0] 'untracked.txt'), 'Preserve user changes')
     Assert-Throws { Update-ZeroVersion -Branch develop -PullRequest 10 -Directory $runners[0] } 'clean'

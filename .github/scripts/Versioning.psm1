@@ -49,19 +49,22 @@ function Get-NextVersion {
   [int[]]$parts = ConvertTo-VersionParts $Current
   foreach ($baseline in $Baselines) {
     [int[]]$candidate = ConvertTo-VersionParts $baseline
-    if ($candidate[0] -ne $parts[0] -or $candidate[1] -ne $parts[1]) { continue }
-    if ($candidate[2] -gt $parts[2] -or
-      ($candidate[2] -eq $parts[2] -and $candidate[3] -gt $parts[3])) {
-      $parts[2] = $candidate[2]
-      $parts[3] = $candidate[3]
+
+    # Build continues across releases, including older tags where master reset it.
+    $parts[3] = [Math]::Max($parts[3], $candidate[3])
+    if ($candidate[0] -eq $parts[0] -and $candidate[1] -eq $parts[1]) {
+      $parts[2] = [Math]::Max($parts[2], $candidate[2])
     }
   }
-  if ($Branch -eq 'develop') {
-    $parts[3]++
-  } else {
+
+  # Master also advances Revision.
+  if ($Branch -eq 'master') {
     $parts[2]++
-    $parts[3] = 0
   }
+
+  # Both branches advance Build.
+  $parts[3]++
+
   $version = $parts -join '.'
   $null = ConvertTo-VersionParts $version
   return $version
@@ -164,8 +167,13 @@ function Update-ZeroVersion {
   $null = Get-GitText @('config', 'user.name', 'github-actions[bot]')
   $null = Get-GitText @('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
 
+  # Develop bumps have no tags, so master also needs the latest develop version commit.
+  $branches = @($Branch)
+  if ($Branch -eq 'master') { $branches += 'develop' }
+  $refs = foreach ($name in $branches) { "+refs/heads/${name}:refs/remotes/origin/$name" }
+
   for ($attempt = 0; $attempt -lt 12; $attempt++) {
-    $null = Get-GitText @('fetch', 'origin', "+refs/heads/${Branch}:$remoteRef", '--tags')
+    $null = Get-GitText (@('fetch', 'origin', '--tags') + $refs)
     $previous = Get-GitText @('log', $remoteRef, '--format=%H', '--max-count=1', "--grep=^${marker}$")
     if ($previous) {
       $version = Get-HistoricalVersion $Directory $previous 'CompilerVersion'
@@ -192,12 +200,14 @@ function Update-ZeroVersion {
       if ($taggedDebugger) { $debuggerBaselines += $taggedDebugger }
     }
     # Incoming merges can restore stale version metadata from another branch.
-    $lastBump = Get-GitText @('log', $remoteRef, '--first-parent', '--format=%H', '--max-count=1',
-      "--grep=^Zero-Version-PR: ${Branch}#[0-9][0-9]*$")
-    if ($lastBump) {
-      $baselines += Get-HistoricalVersion $Directory $lastBump 'CompilerVersion'
-      $previousDebugger = Get-HistoricalVersion $Directory $lastBump 'DebuggerVersion'
-      if ($previousDebugger) { $debuggerBaselines += $previousDebugger }
+    foreach ($name in $branches) {
+      $lastBump = Get-GitText @('log', "refs/remotes/origin/$name", '--first-parent', '--format=%H', '--max-count=1',
+        "--grep=^Zero-Version-PR: ${name}#[0-9][0-9]*$")
+      if ($lastBump) {
+        $baselines += Get-HistoricalVersion $Directory $lastBump 'CompilerVersion'
+        $previousDebugger = Get-HistoricalVersion $Directory $lastBump 'DebuggerVersion'
+        if ($previousDebugger) { $debuggerBaselines += $previousDebugger }
+      }
     }
     $version = Get-NextVersion -Current (Get-PropsVersion $contents 'CompilerVersion') -Branch $Branch -Baselines $baselines
     $debuggerVersion = Get-NextVersion -Current (Get-PropsVersion $contents 'DebuggerVersion') -Branch $Branch -Baselines $debuggerBaselines
