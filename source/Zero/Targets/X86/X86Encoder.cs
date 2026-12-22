@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using Zero.Assembly;
 using Zero.Compilation;
@@ -196,20 +195,17 @@ internal sealed class X86Encoder : IInstructionEncoder
   private static int ParseInt(string s, int lineNumber)
   {
     s = s.Trim();
-    try
-    {
-      if (s.StartsWith(Constants.HexPrefix, StringComparison.OrdinalIgnoreCase))
-        return Convert.ToInt32(s[2..], 16);
+    ulong value = IntegerLiteral.Parse(s, lineNumber);
+    bool nonDecimal = s.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ||
+                      s.StartsWith("0b", StringComparison.OrdinalIgnoreCase) ||
+                      s.EndsWith('h') || s.EndsWith('H');
 
-      if (s.EndsWith(Constants.HexSuffix, StringComparison.OrdinalIgnoreCase))
-        return Convert.ToInt32(s[..^1], 16);
-
-      return int.Parse(s, NumberStyles.Integer, CultureInfo.InvariantCulture);
-    }
-    catch
-    {
+    bool negativeDecimal = !nonDecimal && s.StartsWith('-');
+    if (negativeDecimal ? unchecked((long)value) < int.MinValue
+                        : value > (nonDecimal ? uint.MaxValue : int.MaxValue))
       throw new AssemblerException(lineNumber, $"Invalid number '{s}'");
-    }
+
+    return unchecked((int)value);
   }
 
   private static ushort ReturnStackBytes(AsmLine line)
@@ -620,7 +616,7 @@ internal sealed class X86Encoder : IInstructionEncoder
     if (externs.TryGetValue(token, out var addr))
       return unchecked((int)addr);
 
-    // Immediate number (decimal, hex only)
+    // Immediate number (decimal, hexadecimal, or binary).
     if (char.IsDigit(token[0]) ||
         token.StartsWith(Constants.HexPrefix, StringComparison.OrdinalIgnoreCase) ||
         token.EndsWith(Constants.HexSuffix, StringComparison.OrdinalIgnoreCase))
