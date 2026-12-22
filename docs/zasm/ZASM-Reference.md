@@ -19,15 +19,15 @@ support; the operand forms below describe the implemented encodings.
 
 ## Source Files and Statements
 
-- `.zasm` is the main assembly source file. `.zh` is the convention for shared headers.
-- Write one instruction, data directive, label, or include statement per line.
-- Indentation uses spaces or tabs. Separate operands with commas.
-- Use Intel-style destination-first order: `add eax, 5` adds 5 to EAX.
-- Mnemonics, register names, labels, and the `using` keyword are case-insensitive.
-- Keep DLL export names in their documented spelling, such as `MessageBoxA`.
-- Start line comments with `;` or `//`. Outside quotes, either marker comments out the remainder of the line; it does not separate instructions.
-- Use `/* ... */` for block comments, including across multiple lines or between tokens. Block comments do not nest and must close in the same source file.
-- Comment markers inside single- or double-quoted strings are literal data.
+* `.zasm` is the main assembly source file. `.zh` is the convention for shared headers.
+* Write one instruction, data directive, label, or include statement per line.
+* Indentation uses spaces or tabs. Separate operands with commas.
+* Use Intel-style destination-first order: `add eax, 5` adds 5 to EAX.
+* Mnemonics, register names, labels, and the `using` keyword are case-insensitive.
+* Keep DLL export names in their documented spelling, such as `MessageBoxA`.
+* Start line comments with `;` or `//`. Outside quotes, either marker comments out the remainder of the line; it does not separate instructions.
+* Use `/* ... */` for block comments, including across multiple lines or between tokens. Block comments do not nest and must close in the same source file.
+* Comment markers inside single- or double-quoted strings are literal data.
 
 ```asm
   mov eax, 7       ; EAX now contains 7.
@@ -51,9 +51,26 @@ emit no CPU instructions, though included files can contain instructions or data
 | `imm8` | A numeric byte operand. | `3` in `int 3` |
 | `imm16` | A numeric unsigned 16-bit operand for `RET`. | `ret 16` |
 
-Decimal and hexadecimal integer literals are supported. Hexadecimal can use a
-`0x` prefix or an `h` suffix. Binary literals, floating-point literals, and general
-expressions such as `2 * 4` or `message + 1` are Coming Soon.
+Decimal, hexadecimal, and binary integer literals are supported on both output
+targets. Prefixes and the hexadecimal suffix are case-insensitive. Underscores
+can separate digits for readability; they do not change the value.
+
+| Format | Examples |
+| --- | --- |
+| Hexadecimal prefix | `0xDEADBEEF`, `0xDEAD_BEEF` |
+| Hexadecimal suffix | `DEADBEEFh`, `DEAD_BEEFh` |
+| Binary prefix | `0b00001111`, `0b0000_1111` |
+| Decimal | `1000`, `1_000` |
+
+Place each underscore between two digits valid for that format. Leading, trailing,
+consecutive, and prefix-adjacent separators are invalid: `0x_DEAD`, `0b1111_`,
+`0xDEAD__BEEF`. Binary values accept only `0` and `1`. Values must still fit the
+operand's existing width/range rules. These formats work in instruction immediates,
+numeric memory displacements, and numeric data directives; strings and symbol
+names retain their underscores.
+
+Floating-point literals and general expressions such as `2 * 4` or `message + 1`
+are Coming Soon.
 Signed decimal immediates are not consistently accepted across instructions;
 use a 32-bit hexadecimal bit pattern, such as `0xFFFFFFFF`, when needed.
 Data directives parse integer operands directly and can accept signed decimal values.
@@ -214,12 +231,12 @@ start: push message
 
 Label rules:
 
-- Start with a letter, underscore, or period; continue with letters, digits, underscores, or periods.
-- Use unique names throughout the expanded source, including headers.
-- Names are case-insensitive. `start` and `START` identify the same symbol.
-- A leading period does not create a local scope; `.loop` is still a global label.
-- Register names cannot be labels. Labels must not collide with imported symbols.
-- Use bare labels for direct branches/calls; use address symbols for data operands.
+* Start with a letter, underscore, or period; continue with letters, digits, underscores, or periods.
+* Use unique names throughout the expanded source, including headers.
+* Names are case-insensitive. `start` and `START` identify the same symbol.
+* A leading period does not create a local scope; `.loop` is still a global label.
+* Register names cannot be labels. Labels must not collide with imported symbols.
+* Use bare labels for direct branches/calls; use address symbols for data operands.
 
 Procedures are labels followed by instructions and usually `RET`; no `PROC` or
 `ENDP` directive is required or implemented. The top-level program should call
@@ -342,14 +359,14 @@ an invalid include path, or a short jump out of range.
 
 The following require future implementation:
 
-- Windows x86 register-to-register `MOV`, memory stores, and register-indirect calls; Linux x64 implements these forms. Arithmetic on memory operands remains unsupported.
-- `MUL`, division, `ADC`, `SBB`, `NOT`, string instructions, flag-stack instructions, and additional branch conditions.
-- Real 8-bit, 16-bit, or SIMD instruction forms; 64-bit forms are available for Linux x64.
-- Macros, constants/equates, conditional assembly, general expressions, and typed structures.
-- Writable data sections, alignment/reservation directives, and entry-point/subsystem selection.
-- `#zero`, `#entry`, `#define`, `#importlib`, `PROC`, `ENDP`, `END`, and MASM-style section/model directives.
-- Object files, linker inputs, exports, and `.zprj` project files.
-- Higher-level Zero compilation, ELF shared-library linking/PIE, ARM/ARM64, Windows x64, macOS, and STM32 backends.
+* Windows x86 register-to-register `MOV`, memory stores, and register-indirect calls; Linux x64 implements these forms. Arithmetic on memory operands remains unsupported.
+* `MUL`, division, `ADC`, `SBB`, `NOT`, string instructions, flag-stack instructions, and additional branch conditions.
+* Real 8-bit, 16-bit, or SIMD instruction forms; 64-bit forms are available for Linux x64.
+* Macros, constants/equates, conditional assembly, general expressions, and typed structures.
+* Writable data sections, alignment/reservation directives, and entry-point/subsystem selection.
+* `#zero`, `#entry`, `#define`, `#importlib`, `PROC`, `ENDP`, `END`, and MASM-style section/model directives.
+* Object files, linker inputs, exports, and `.zprj` project files.
+* Higher-level Zero compilation, ELF shared-library linking/PIE, ARM/ARM64, Windows x64, macOS, and STM32 backends.
 
 **Coming Soon:** expand this reference as each feature gains working syntax and
 examples. The [ZASM feature roadmap](ZASM-Coming-Soon.md) tracks implemented

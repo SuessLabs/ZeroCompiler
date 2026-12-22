@@ -280,10 +280,13 @@ internal sealed class X64Encoder : IInstructionEncoder
     {
       if (symbols is not null && symbols.TryGetValue(token, out ulong address))
         return address;
+
       if (Registers.ContainsKey(token) || IsMemory(token))
         throw Error($"Invalid immediate '{token}'");
-      if (Regex.IsMatch(token, "^[A-Za-z_.][A-Za-z0-9_.]*$") && !Regex.IsMatch(token, "^[0-9A-Fa-f]+[hH]$"))
+
+      if (Regex.IsMatch(token, "^[A-Za-z_.][A-Za-z0-9_.]*$") && !Regex.IsMatch(token, "^[0-9A-Fa-f]+(?:_[0-9A-Fa-f]+)*[hH]$"))
         return Symbol(token);
+
       return IntegerLiteral.Parse(token, line.LineNumber);
     }
 
@@ -369,7 +372,7 @@ internal sealed class X64Encoder : IInstructionEncoder
         var right = match.Groups[3].Value.Trim();
         bool minus = match.Groups[2].Value == "-";
         bool rip = name.Equals("RIP", StringComparison.OrdinalIgnoreCase);
-        if (rip && !minus && Regex.IsMatch(right, "^[A-Za-z_.][A-Za-z0-9_.]*$") && !Regex.IsMatch(right, "^[0-9A-Fa-f]+[hH]$"))
+        if (rip && !minus && Regex.IsMatch(right, "^[A-Za-z_.][A-Za-z0-9_.]*$") && !Regex.IsMatch(right, "^[0-9A-Fa-f]+(?:_[0-9A-Fa-f]+)*[hH]$"))
           return new(-1, right, 0);
         var baseRegister = rip ? new CpuRegister(-1, 64) : Register(name);
         if (baseRegister.Width != 64)
